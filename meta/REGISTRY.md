@@ -42,6 +42,13 @@ Per spec §6 matrix. `kind` is OPTIONAL on every member; the values below are th
 | `ar.tokenization.v1` | `decision` | Optional |
 | `ar.compliance.v1` | `observation` | Optional |
 | `ar.screening.v1` | `decision` | Optional |
+| `ar.action.v1` | `observation` (issuer default; overridable via `envelope_kind`) | `null` (not declared) |
+| `ar.quality.v1` | `observation` (issuer default; overridable via `envelope_kind`) | `null` (not declared) |
+| `ar.guard.v1` | `observation` (issuer default; overridable via `envelope_kind`) | `null` (not declared) |
+| `ar.grounding.v1` | `observation` (issuer default; overridable via `envelope_kind`) | `null` (not declared) |
+| `ar.trace.v1` | `observation` (issuer default; overridable via `envelope_kind`) | `null` (not declared) |
+| `ar.trace.v2` | `observation` (issuer default; overridable via `envelope_kind`) | `null` (not declared) |
+| `ar.redaction.v1` | `observation` (issuer default; overridable via `envelope_kind`) | `null` (not declared) |
 
 ---
 
@@ -114,7 +121,7 @@ Standalone attestations are **not** part of the envelope `claim_type` union and 
 | `ar.issuer_manifest.v1` | family-wide (per-issuer instance) | Per-issuer self-published manifest: each `did:web` issuer publishes ONE `dekimu-issuer.json` at their own `/.well-known/` path advertising which family memberships they emit, which `claim_type`s they support, which profiles they implement, and a pointer to their `dekimu-keys.json`. Body: `{ kind, version, issued_at, valid_until, iss, operator, key_doc_uri, memberships[], trust_anchors, sig }` (plan §3.1 wire shape). Self-signed with the issuer's own family key; cross-verified via did:web resolution. Verifier surfaces a `profile_scope_mismatch` warning when receipts in the wild advertise profiles not declared in this manifest (does not auto-reject). `valid_until` advisory (≤90 days); the trusted-issuers allowlist (`ar.trusted_issuers.v1`) is the authoritative revocation surface. | 2026-05-19-anchors-cross-issuer-interop.md (internal design record, not published) §3 — see FAMILY-CONSISTENCY §8.3 | `@dekimuhq/anchors-federation@0.1.0` — `fetchIssuerManifest` + `verifyIssuerManifest` + `runHandshake` + `ManifestCache` + `manifestUrlFromDid` | shipped (Phase C, 2026-05-22) |
 | `ar.field_commit.v1` | family-wide (no slug) | Issuer-signed binding of a receipt id to its `field_root` + `leaf_count`; enables Tier A selective-disclosure verification without the body. Body: `{ kind, family, id, field_root, leaf_count, iss_key, issued_at, sig }`. Issued by the same key that signed the parent receipt. | [`anchors-spec/tree/main/envelope`](https://github.com/dekimuhq/anchors-spec/tree/main/envelope) — see FAMILY-CONSISTENCY §8.4 | `@dekimuhq/anchors-envelope` (`./field-commit`) | shipped (2026-06-01) |
 
-**FamilySlug reuse:** the closed `FamilySlug` union (`apr | acr | arr | alr | atr | apur | aer | aar | adr | anr | asr | abr | air | atokr`) is exported once from `@dekimuhq/anchors-envelope/continuity` and reused by `ar.trusted_issuers.v1` (per-issuer `families` arrays) and `ar.issuer_manifest.v1` (`families` field). Single source of truth for the 14-member taxonomy.
+**FamilySlug reuse:** the closed `FamilySlug` union (`apr | acr | arr | alr | atr | apur | aer | aar | adr | anr | asr | abr | air | atokr`) is exported once from `@dekimuhq/anchors-envelope/continuity` and reused by `ar.trusted_issuers.v1` (per-issuer `families` arrays) and `ar.issuer_manifest.v1` (`families` field). The union has 14 members today and does not yet cover all 22 families; widening it is tracked with the trusted-issuers scope work (audit C-7).
 
 **`ar.disclosure.v1` — holder-produced derived presentation (NOT an issuer-signed standalone attestation):** `ar.disclosure.v1` is a holder-assembled selective-disclosure presentation that includes only chosen field reveals (salted leaf preimages of the form `commit(salt, canonicalize({path, value}))`), Merkle inclusion paths, and the parent `ar.field_commit.v1` attestation for out-of-body verification. It carries no issuer signature and is NOT a `claim_type`. It is owned by `@dekimuhq/anchors-disclosure` (private package, build + verify surface). Do NOT add it to the Shipped/Specced Members tables or the `claim_type` union.
 
