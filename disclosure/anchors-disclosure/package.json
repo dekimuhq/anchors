@@ -40,9 +40,9 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.27.0"
+    "@dekimuhq/anchors-envelope": "^0.27.1"
   },
   "devDependencies": {
-    "@dekimuhq/acr": "^0.7.4"
+    "@dekimuhq/acr": "^0.8.0"
   }
 }

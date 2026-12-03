@@ -1,3 +1,13 @@
+## 0.12.6
+
+### Patch Changes
+
+- Updated dependencies [8f566f4]
+- Updated dependencies [ed4f1c0]
+  - @dekimuhq/acr@0.8.0
+  - @dekimuhq/arr@0.10.0
+  - @dekimuhq/anchors-envelope@0.27.1
+
 ## 0.12.5
 
 ### Patch Changes

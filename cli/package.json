@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/anchors-cli",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "Offline / third-party verifier CLI for the Anchored Receipts family — `anchors verify <file>` routes any receipt to its family verifier by claim_type, no trust in the Dekimu SaaS.",
   "license": "Apache-2.0",
   "type": "module",
@@ -50,8 +50,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors": "^0.12.4",
-    "@dekimuhq/anchors-envelope": "^0.27.0"
+    "@dekimuhq/anchors": "^0.12.6",
+    "@dekimuhq/anchors-envelope": "^0.27.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
