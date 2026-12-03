@@ -9,11 +9,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.27.0",
-    "@dekimuhq/acr": "^0.7.4",
+    "@dekimuhq/anchors-envelope": "^0.27.1",
+    "@dekimuhq/acr": "^0.8.0",
     "@dekimuhq/acr-profiles": "^0.7.4",
     "@dekimuhq/apr": "^0.7.5",
-    "@dekimuhq/arr": "^0.9.5",
+    "@dekimuhq/arr": "^0.10.0",
     "@dekimuhq/arr-profiles": "^0.9.5",
     "@dekimuhq/alr": "^0.5.5",
     "@dekimuhq/alr-profiles": "^0.5.5",
@@ -25,7 +25,7 @@
     "@dekimuhq/asr-profiles": "^0.6.4",
     "@dekimuhq/air": "^0.7.5",
     "@dekimuhq/air-profiles": "^0.7.5",
-    "@dekimuhq/anchors": "^0.12.5",
+    "@dekimuhq/anchors": "^0.12.6",
     "@dekimuhq/anchors-federation": "^0.1.7"
   },
   "devDependencies": {
