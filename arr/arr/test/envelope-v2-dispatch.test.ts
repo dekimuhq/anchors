@@ -146,6 +146,20 @@ test("verifyReceipt: v=1 resolver key differing from iss_key is refused", async 
   assert.equal(result.reason, "v1_iss_key_mismatch");
 });
 
+test("verifyReceipt: v=1 44-byte resolver key must carry the Ed25519 SPKI prefix", async () => {
+  const { receipt } = buildV1Receipt();
+  const raw = base64UrlDecode(receipt.iss_key.slice("ed25519:".length));
+  const good = new Uint8Array([...Buffer.from("302a300506032b6570032100", "hex"), ...raw]);
+  const bad = new Uint8Array([...new Uint8Array(12).fill(1), ...raw]);
+  const V1 = { v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" } };
+  const ok = await verifyReceipt(receipt, { resolveKey: () => good, ...V1 });
+  assert.equal(ok.signature_valid, true);
+  const refused = await verifyReceipt(receipt, { resolveKey: () => bad, ...V1 });
+  assert.equal(refused.signature_valid, false);
+  assert.equal(refused.reason, "v1_iss_key_mismatch");
+  assert.equal((refused as { trust_outcome?: string }).trust_outcome, "invalid_key_doc");
+});
+
 // ── Test 2: v=2 ARR erasure receipt dispatches to envelope verifier ──────────
 
 test("verifyReceipt: v=2 erasure envelope dispatches to envelope verifier", async () => {

@@ -48,6 +48,8 @@ import {
   verify30DayWindow,
 } from "@dekimuhq/arr";
 
+// Self-certifying check (key taken from the receipt's own `iss_key`; proves
+// consistency, not issuer identity — use verifyReceipt with resolveKey for trust).
 // Single-receipt verification: signature + structural rules (trigger_receipt
 // required when trigger === "subject_request", effective_until required on
 // hold_extension / archive, etc.).
@@ -56,7 +58,7 @@ const result = verifySingleReceipt(receipt, {
 });
 if (!result.valid) console.error("errors:", result.errors);
 
-// Batch verification: signature + target_count + RFC 6962 Merkle root over
+// Batch verification (also self-certifying): signature + target_count + RFC 6962 Merkle root over
 // the disclosed targets.
 const batchResult = verifyBatchReceipt(batchReceipt, {
   anchorInclusionTime: "2026-05-16T09:15:00Z",
@@ -83,10 +85,9 @@ const window = verify30DayWindow({
 `verifyReceipt` is the top-level, envelope-version-aware entry point: it dispatches
 `v: 2` receipts to the family verifier and `v: 1` (or absent `v`) to
 `verifySingleReceipt`. It is async and fails closed on any unknown version. A v=1
-receipt requires `opts.v1Opts.anchorInclusionTime`, or it returns
-`reason: "v1_requires_anchor_inclusion_time"`.
+receipt requires `opts.v1Opts.anchorInclusionTime` (else `reason: "v1_requires_anchor_inclusion_time"`) **and** `opts.resolveKey` (else `"v1_requires_key_resolver"`); the resolved key must equal the receipt's `iss_key`, and a supplied `verifyIssuerTrust` is honoured. `verifySingleReceipt` and `verifyBatchReceipt` are self-certifying and do not establish issuer identity on their own.
 
-`resolveTargetChain` does NOT re-verify signatures — pair with `verifySingleReceipt` on each link if the chain source is untrusted.
+`resolveTargetChain` does NOT re-verify signatures — pair with `verifyReceipt(link, { v1Opts, resolveKey })` on each link if the chain source is untrusted (`verifySingleReceipt` alone is self-certifying).
 
 ## Batch receipts
 

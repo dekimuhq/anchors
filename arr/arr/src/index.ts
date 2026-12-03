@@ -35,8 +35,13 @@ import { base64UrlDecode } from "./crypto-reexports.ts";
 async function v1TrustGate(
   obj: Record<string, unknown>,
   opts: Partial<FamilyVerifyOptions> | undefined,
-): Promise<{ envelope_version: 1; signature_valid: false; reason: string } | null> {
-  const fail = (reason: string) => ({ envelope_version: 1 as const, signature_valid: false as const, reason });
+): Promise<{ envelope_version: 1; signature_valid: false; reason: string; trust_outcome: "invalid_key_doc" } | null> {
+  const fail = (reason: string) => ({
+    envelope_version: 1 as const,
+    signature_valid: false as const,
+    reason,
+    trust_outcome: "invalid_key_doc" as const,
+  });
   if (typeof opts?.resolveKey !== "function") return fail("v1_requires_key_resolver");
   let pub: Uint8Array | null | undefined;
   try {
@@ -52,6 +57,10 @@ async function v1TrustGate(
     own = base64UrlDecode(issKey.slice("ed25519:".length));
   } catch {
     return fail("v1_iss_key_invalid");
+  }
+  // A 44-byte key is SPKI: the 12 stripped bytes must be the Ed25519 prefix.
+  if (pub.length === 44 && Buffer.from(pub.subarray(0, 12)).toString("hex") !== "302a300506032b6570032100") {
+    return fail("v1_iss_key_mismatch");
   }
   const raw = pub.length === 44 ? pub.subarray(12) : pub;
   if (raw.length !== 32 || own.length !== 32 || !Buffer.from(raw).equals(Buffer.from(own))) {
