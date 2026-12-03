@@ -16,6 +16,12 @@ import aprVector from "./vectors-v1-1/apr-v1.ts";
 import acrVector from "./vectors-v1-1/acr-consent-v1.ts";
 import arrVector from "./vectors-v1-1/arr-erasure-v1.ts";
 
+/** Trust anchor for v=1 vectors: the issuer key the vector itself declares (`iss_key`). */
+function v1DeclaredKey(receipt: unknown): Uint8Array {
+  const k = (receipt as { iss_key: string }).iss_key;
+  return new Uint8Array(Buffer.from(k.replace(/^ed25519:/, ""), "base64url"));
+}
+
 test("v=1 APR provenance vector still verifies after v1.1 changes", async () => {
   const claimKeyResolver: ClaimKeyResolver = (kid) => {
     if (kid === "apr-v1-regression-kid") {
@@ -37,7 +43,7 @@ test("v=1 APR provenance vector still verifies after v1.1 changes", async () => 
 });
 
 test("v=1 ACR consent vector still verifies after v1.1 changes", async () => {
-  const result = await verifyAcr(acrVector.receipt);
+  const result = await verifyAcr(acrVector.receipt, { resolveKey: v1DeclaredKey });
 
   assert.equal(result.envelope_version, 1);
   assert.equal(result.signature_valid, true);
@@ -46,6 +52,7 @@ test("v=1 ACR consent vector still verifies after v1.1 changes", async () => {
 test("v=1 ARR erasure vector still verifies after v1.1 changes", async () => {
   const result = await verifyArr(arrVector.receipt, {
     v1Opts: { anchorInclusionTime: arrVector.anchorInclusionTime },
+    resolveKey: v1DeclaredKey,
   });
 
   assert.equal(result.envelope_version, 1);
