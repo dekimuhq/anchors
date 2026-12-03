@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope, FamilyVerifyResult } from "@dekimuhq/anchors-envelope";
-import { canonicalize, base64UrlEncode as acrBase64Encode } from "../src/canonicalize.ts";
+import { canonicalize, base64UrlDecode, base64UrlEncode as acrBase64Encode } from "../src/canonicalize.ts";
 import type { ACRReceipt } from "../src/types.ts";
 import { verifyReceipt } from "../src/index.ts";
 import v2Fixture from "./fixtures/v2-acr-consent.ts";
@@ -93,9 +93,60 @@ async function buildV2Envelope(
 
 test("verifyReceipt: v=1 consent receipt dispatches to legacy verifier", async () => {
   const { receipt } = buildV1Receipt();
-  const result = await verifyReceipt(receipt);
+  const pub = base64UrlDecode(receipt.iss_key.slice("ed25519:".length));
+  const result = await verifyReceipt(receipt, { resolveKey: () => pub });
   assert.equal(result.envelope_version, 1);
   assert.equal(result.signature_valid, true);
+});
+
+// ── Regression (audit C-4): v1 path must honour the caller's resolver/trust ──
+
+test("verifyReceipt: v=1 without a key resolver fails closed (self-certifying receipt)", async () => {
+  const { receipt } = buildV1Receipt();
+  const result = await verifyReceipt(receipt);
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "v1_requires_key_resolver");
+});
+
+test("verifyReceipt: v=1 attacker key claiming a trusted iss is refused when resolver returns null", async () => {
+  const { receipt } = buildV1Receipt();
+  const result = await verifyReceipt(receipt, { resolveKey: () => null });
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "no_key_resolver");
+});
+
+test("verifyReceipt: v=1 resolver key differing from iss_key is refused", async () => {
+  const { receipt } = buildV1Receipt();
+  const other = new Uint8Array(32).fill(7);
+  const result = await verifyReceipt(receipt, { resolveKey: () => other });
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "v1_iss_key_mismatch");
+});
+
+test("verifyReceipt: v=1 honours verifyIssuerTrust valid_revoked", async () => {
+  const { receipt } = buildV1Receipt();
+  const pub = base64UrlDecode(receipt.iss_key.slice("ed25519:".length));
+  const result = await verifyReceipt(receipt, {
+    resolveKey: () => pub,
+    verifyIssuerTrust: async () =>
+      ({ outcome: "valid_revoked", iss: receipt.iss, iss_key: receipt.iss_key, spki: pub, matched_record: null, reason: "r" }),
+  });
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "issuer_revoked");
+});
+
+test("verifyReceipt: v=1 44-byte resolver key must carry the Ed25519 SPKI prefix", async () => {
+  const { receipt } = buildV1Receipt();
+  const raw = base64UrlDecode(receipt.iss_key.slice("ed25519:".length));
+  const good = new Uint8Array([...Buffer.from("302a300506032b6570032100", "hex"), ...raw]);
+  const bad = new Uint8Array([...new Uint8Array(12).fill(1), ...raw]);
+  const V1 = {};
+  const ok = await verifyReceipt(receipt, { resolveKey: () => good, ...V1 });
+  assert.equal(ok.signature_valid, true);
+  const refused = await verifyReceipt(receipt, { resolveKey: () => bad, ...V1 });
+  assert.equal(refused.signature_valid, false);
+  assert.equal(refused.reason, "v1_iss_key_mismatch");
+  assert.equal((refused as { trust_outcome?: string }).trust_outcome, "invalid_key_doc");
 });
 
 // ── Test 2: v=2 envelope dispatches to shared envelope verifier ──────────────

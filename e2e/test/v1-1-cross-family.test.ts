@@ -30,6 +30,11 @@ import { verifyReceipt as verifyAbr } from "@dekimuhq/abr";
 import { asrFamily } from "@dekimuhq/asr";
 import { verifyReceipt as verifyAir } from "@dekimuhq/air";
 import type { ClaimKeyResolver } from "@dekimuhq/apr";
+/** Trust anchor for v=1 vectors: the issuer key the vector itself declares (`iss_key`). */
+function v1DeclaredKey(receipt: unknown): Uint8Array {
+  const k = (receipt as { iss_key: string }).iss_key;
+  return new Uint8Array(Buffer.from(k.replace(/^ed25519:/, ""), "base64url"));
+}
 import { prepareVerify, type VerifyOptsWire } from "./_helpers/mock-status.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -227,9 +232,11 @@ for (const file of VECTORS) {
           result = await verifyApr(v.receipt, { resolveKey });
         }
       } else if (v.family === "acr") {
-        // ACR v=1 is self-contained (key in iss_key); v=2 requires resolveKey.
+        // ACR v=1: the caller supplies trust — resolve to the vector's declared
+        // issuer key (its iss_key). Since audit C-4 a v=1 receipt is never
+        // verified against its own key alone.
         if (v.envelope_version === 1) {
-          result = await verifyAcr(v.receipt);
+          result = await verifyAcr(v.receipt, { resolveKey: v1DeclaredKey });
         } else {
           result = await verifyAcr(v.receipt, { resolveKey });
         }
@@ -284,6 +291,7 @@ for (const file of VECTORS) {
         if (v.envelope_version === 1) {
           result = await verifyArr(v.receipt, {
             v1Opts: { anchorInclusionTime: "2026-05-17T12:00:00Z" },
+            resolveKey: v1DeclaredKey,
           });
         } else {
           // Auto-pin tsaReferenceTime to TSR.issued_at when the receipt carries

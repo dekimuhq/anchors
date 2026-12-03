@@ -45,7 +45,8 @@ import {
   hashReceipt,
 } from "@dekimuhq/acr";
 
-// Single-receipt signature check — fast, no external lookups.
+// Self-consistency check only — the key is taken from the receipt itself, so
+// this does NOT prove who issued it. For trust, use verifyReceipt(receipt, { resolveKey, verifyIssuerTrust }).
 if (!verifyReceiptSignature(receipt)) throw new Error("signature invalid");
 
 // Full lifecycle walk — consent + optional modifications + optional withdrawal.
@@ -57,9 +58,9 @@ const state = resolveChainState([consent, modification, withdrawal]);
 const ok = verifyDisclosureProof(proof, receipt.field_root);
 ```
 
-`verifyReceiptSignature` validates the Ed25519 signature over the receipt's canonical bytes with `anchor`, `sig`, and `countersig` all set to `null` — so a receipt verifies whether or not it has been anchored or countersigned.
+`verifyReceiptSignature` is self-certifying: the key is taken from the receipt's own `iss_key`, so it proves consistency, not who issued it. For issuer trust use `verifyReceipt(receipt, { resolveKey, verifyIssuerTrust })` (a v=1 receipt without `resolveKey` is refused with `v1_requires_key_resolver`). It validates the Ed25519 signature over the receipt's canonical bytes with `anchor`, `sig`, and `countersig` all set to `null` — so a receipt verifies whether or not it has been anchored or countersigned.
 
-`resolveChainState` walks an ordered chain and returns the terminal state, plus any chain-integrity errors. It does NOT re-verify signatures — pair with `verifyReceiptSignature` on each link if you don't trust the chain source.
+`resolveChainState` walks an ordered chain and returns the terminal state, plus any chain-integrity errors. It does NOT re-verify signatures — pair with `verifyReceipt(link, { resolveKey, … })` on each link if you don't trust the chain source (`verifyReceiptSignature` alone is self-certifying and does not establish who issued a link).
 
 ## API surface
 

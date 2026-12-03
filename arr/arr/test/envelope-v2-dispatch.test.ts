@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope, FamilyVerifyResult } from "@dekimuhq/anchors-envelope";
-import { canonicalize } from "../src/index.ts";
+import { canonicalize, base64UrlDecode } from "../src/index.ts";
 import { base64UrlEncode as arrBase64Encode } from "../src/index.ts";
 import type { ARRReceipt } from "../src/index.ts";
 import { verifyReceipt } from "../src/index.ts";
@@ -106,11 +106,58 @@ async function buildV2Envelope(
 
 test("verifyReceipt: v=1 erasure receipt dispatches to legacy verifier", async () => {
   const { receipt } = buildV1Receipt();
+  const pub = base64UrlDecode(receipt.iss_key.slice("ed25519:".length));
   const result = await verifyReceipt(receipt, {
     v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" },
+    resolveKey: () => pub,
   });
   assert.equal(result.envelope_version, 1);
   assert.equal(result.signature_valid, true);
+});
+
+// ── Regression (audit C-4): v1 path must honour the caller's resolver/trust ──
+
+test("verifyReceipt: v=1 without a key resolver fails closed", async () => {
+  const { receipt } = buildV1Receipt();
+  const result = await verifyReceipt(receipt, {
+    v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" },
+  });
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "v1_requires_key_resolver");
+});
+
+test("verifyReceipt: v=1 attacker key refused when resolver returns null", async () => {
+  const { receipt } = buildV1Receipt();
+  const result = await verifyReceipt(receipt, {
+    v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" },
+    resolveKey: () => null,
+  });
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "no_key_resolver");
+});
+
+test("verifyReceipt: v=1 resolver key differing from iss_key is refused", async () => {
+  const { receipt } = buildV1Receipt();
+  const result = await verifyReceipt(receipt, {
+    v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" },
+    resolveKey: () => new Uint8Array(32).fill(7),
+  });
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "v1_iss_key_mismatch");
+});
+
+test("verifyReceipt: v=1 44-byte resolver key must carry the Ed25519 SPKI prefix", async () => {
+  const { receipt } = buildV1Receipt();
+  const raw = base64UrlDecode(receipt.iss_key.slice("ed25519:".length));
+  const good = new Uint8Array([...Buffer.from("302a300506032b6570032100", "hex"), ...raw]);
+  const bad = new Uint8Array([...new Uint8Array(12).fill(1), ...raw]);
+  const V1 = { v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" } };
+  const ok = await verifyReceipt(receipt, { resolveKey: () => good, ...V1 });
+  assert.equal(ok.signature_valid, true);
+  const refused = await verifyReceipt(receipt, { resolveKey: () => bad, ...V1 });
+  assert.equal(refused.signature_valid, false);
+  assert.equal(refused.reason, "v1_iss_key_mismatch");
+  assert.equal((refused as { trust_outcome?: string }).trust_outcome, "invalid_key_doc");
 });
 
 // ── Test 2: v=2 ARR erasure receipt dispatches to envelope verifier ──────────
