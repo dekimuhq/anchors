@@ -13,7 +13,7 @@
    "Each inclusion/consistency vector carries its upstream path in `src`.",
    "wantValid=false mirrors upstream wantErr=true. Upstream returns an error for a rejected proof; our verifiers return false.",
    "Not covered: testdata/subtreeinclusion and testdata/subtreeconsistency (draft-ietf-plants-merkle-tree-certs subtree proofs) have no counterpart in this package.",
-   "Upstream rejects every consistency proof with size1=0 (and size1=size2=0); our verifyConsistencyProof returns true for first=0. Several upstream cases also expect rejection of short proofs where ours throws or accepts. The test file lists these as known divergences.",
+   "Edge cases match upstream: size1=0 is always rejected. One deliberate divergence, stricter than upstream: roots that are not 32 bytes are rejected even where upstream accepts two equal placeholder roots (sizes-are-equal-one-and-proof-is-empty). Many upstream negatives use 12-byte placeholder roots; the test re-runs those with 32-byte roots so they also exercise the size/proof logic.",
    "Reference tree: 8 leaf inputs from testonly.LeafInputs(); leaf hashes and per-size roots are upstream NodeHashes()/RootHashes() constants."
   ]
  },

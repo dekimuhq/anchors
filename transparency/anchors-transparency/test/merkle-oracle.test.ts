@@ -55,6 +55,22 @@ test("oracle consistency vectors: verifyConsistencyProof matches upstream verdic
   }
 });
 
+test("oracle consistency vectors with placeholder roots: same verdict once roots are 32 bytes", () => {
+  // Upstream's consistency check never inspects root length, so its "don't care" 12-byte roots
+  // carry no meaning. Our length check would reject them before the size/proof logic runs;
+  // swapping in sha256(root) (equal stays equal) makes each vector exercise that logic.
+  const fix = (x: Buffer): Buffer => (x.length === 32 ? x : sha256(x));
+  let rerun = 0;
+  for (const v of consistency) {
+    const r1 = h(v.root1Hex), r2 = h(v.root2Hex);
+    if (r1.length === 32 && r2.length === 32) continue;
+    rerun++;
+    const got = run(() => verifyConsistencyProof(v.size1, v.size2, v.proofHex.map(h), fix(r1), fix(r2)));
+    assert.equal(got, v.wantValid, `${v.src} (32-byte roots): ${v.desc}`);
+  }
+  assert.ok(rerun > 0);
+});
+
 test("oracle: our auditPath/consistencyPath reproduce upstream positive proofs on the reference tree", () => {
   let checkedInc = 0, checkedCon = 0;
   for (const v of inclusion) {

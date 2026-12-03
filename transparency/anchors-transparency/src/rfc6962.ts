@@ -54,9 +54,10 @@ export function verifyInclusionProof(
 
 /**
  * Consistency-proof verification, RFC 9162 §2.1.4.2. Edge cases follow
- * transparency-dev/merkle: equal sizes need equal roots and an empty proof; an
- * empty old tree (first = 0) is consistent only with an empty proof; any other
- * empty proof is rejected. Malformed input returns false, never throws.
+ * transparency-dev/merkle: first = 0 is always rejected (a consistency check
+ * against the empty tree proves nothing, and accepting it would let a caller-
+ * supplied size skip the check); equal sizes need equal roots and an empty proof;
+ * any other empty proof is rejected. Malformed input returns false, never throws.
  */
 export function verifyConsistencyProof(
   first: number,
@@ -68,8 +69,8 @@ export function verifyConsistencyProof(
   if (!Number.isSafeInteger(first) || !Number.isSafeInteger(second) || first < 0) return false;
   if (first > second) return false;
   if (!isHash(firstRoot) || !isHash(secondRoot) || !proof.every(isHash)) return false;
+  if (first === 0) return false;
   if (first === second) return proof.length === 0 && firstRoot.equals(secondRoot);
-  if (first === 0) return proof.length === 0;
   if (proof.length === 0) return false;
   const node = proof.slice();
   let fn = first - 1;
