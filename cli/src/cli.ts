@@ -324,7 +324,7 @@ export async function runCli(
   const lines: string[] = [];
   if (parsed.trustedKeysFile === null) {
     lines.push(
-      "mode: self-certifying (embedded iss_key — proves signature, NOT issuer identity; exit 3)"
+      "mode: self-certifying (embedded iss_key — proves signature, NOT issuer identity; valid receipts exit 3)"
     );
   } else {
     lines.push(`mode: trusted-keys (${parsed.trustedKeysFile})`);

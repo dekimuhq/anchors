@@ -68,7 +68,7 @@ A bare fingerprint string (`"ed25519:0pQ…"`) is still accepted as a legacy, **
 | `2` | Usage error, a malformed trusted-keys entry, an unreadable / malformed input file, or an input file with no receipts |
 | `3` | Every signature verifies, but at least one receipt was only self-certified or matched only an unbound legacy entry, so the issuer is not established |
 
-Each receipt's line (and `--json` outcome, as `issuer_binding`) says `issuer=bound`, `unbound`, `self-certified`, `mismatch` or `untrusted`; `--json` also carries top-level `issuer_established`.
+Each receipt's line (and `--json` outcome, as `issuer_binding`) says `issuer=bound`, `unbound`, `self-certified`, `mismatch` or `untrusted`; `--json` also carries top-level `issuer_established`. "bound" means the receipt's key matches an entry in your trusted-keys file for that iss. The CLI does not check who controls that key or that issuer identifier; the file is your trust decision.
 
 ## Programmatic use
 
