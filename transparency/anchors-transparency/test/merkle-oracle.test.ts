@@ -16,27 +16,11 @@ const consistency: ConVec[] = V.consistency;
 const leafHashes: Buffer[] = V.referenceTree.leafHashesHex.map(h);
 const rootsBySize: Buffer[] = V.referenceTree.rootsBySizeHex.map(h);
 
-// Upstream vectors our verifiers currently disagree with. Each entry is asserted to STILL
-// diverge, so fixing the verifier fails this list and forces its removal (no silent drift).
-// inclusion: truncated/short proofs accepted (final `sn === 0` check from RFC 9162 §2.1.3.2 absent).
-const KNOWN_INCLUSION_DIVERGENCES = new Set([
-  "testdata/inclusion/0/treeSize-mul-@2.json",
-  "testdata/inclusion/1/treeSize-mul-@2.json",
-  "testdata/inclusion/2/treeSize-mul-@2.json",
-  "testdata/inclusion/3/leafIdx-sub-@1.json",
-  "testdata/inclusion/4/treeSize-mul-@2.json",
-  "testdata/inclusion/single-entry/empty-root-and-leaf.json",
-]);
-// consistency: first=0 accepted by design (upstream rejects); short proofs throw instead of returning false.
-const KNOWN_CONSISTENCY_DIVERGENCES = new Set([
-  "testdata/consistency/1/size1-sub-@1.json",
-  "testdata/consistency/2/empty-proof.json",
-  "testdata/consistency/3/size1-XOR-@2.json",
-  "testdata/consistency/4/empty-proof.json",
-  "testdata/consistency/additional/consistency-check-on-empty-tree-size1-is-zero-is-useless.json",
-  "testdata/consistency/additional/size1-is-zero-and-does-not-equal-size2.json",
-  "testdata/consistency/additional/size1-is-zero-and-size2-is-not-zero.json",
-  "testdata/consistency/additional/sizes-are-equal-zero-and-proof-is-empty.json",
+// Deliberate divergences: we are STRICTER than upstream. Each must stay rejected by us.
+// - Malformed roots: upstream compares equal-size roots byte-for-byte and accepts two equal
+//   12-byte values; we reject any root that is not a 32-byte SHA-256 output.
+const STRICTER_THAN_UPSTREAM = new Set([
+  "testdata/consistency/additional/sizes-are-equal-one-and-proof-is-empty.json",
 ]);
 const run = <T>(f: () => T): T | "THROWS" => { try { return f(); } catch { return "THROWS"; } };
 
@@ -54,20 +38,19 @@ test("oracle reference tree: leaf hashes and roots for sizes 1..8", () => {
   for (let n = 1; n <= 8; n++) assert.ok(merkleRoot(leafHashes.slice(0, n)).equals(rootsBySize[n - 1]!), `root size ${n}`);
 });
 
-test("oracle inclusion vectors: verifyInclusionProof matches upstream verdict (except known divergences)", () => {
+test("oracle inclusion vectors: verifyInclusionProof matches upstream verdict on every vector", () => {
   assert.ok(inclusion.length > 0);
   for (const v of inclusion) {
     const got = run(() => verifyInclusionProof(h(v.leafHashHex), v.leafIndex, v.treeSize, v.proofHex.map(h), h(v.rootHex)));
-    if (KNOWN_INCLUSION_DIVERGENCES.has(v.src)) assert.notEqual(got, v.wantValid, `fixed? remove from known list: ${v.src}`);
-    else assert.equal(got, v.wantValid, `${v.src}: ${v.desc}`);
+    assert.equal(got, v.wantValid, `${v.src}: ${v.desc}`);
   }
 });
 
-test("oracle consistency vectors: verifyConsistencyProof matches upstream verdict (except known divergences)", () => {
+test("oracle consistency vectors: verifyConsistencyProof matches upstream verdict (stricter on malformed roots)", () => {
   assert.ok(consistency.length > 0);
   for (const v of consistency) {
     const got = run(() => verifyConsistencyProof(v.size1, v.size2, v.proofHex.map(h), h(v.root1Hex), h(v.root2Hex)));
-    if (KNOWN_CONSISTENCY_DIVERGENCES.has(v.src)) assert.notEqual(got, v.wantValid, `fixed? remove from known list: ${v.src}`);
+    if (STRICTER_THAN_UPSTREAM.has(v.src)) assert.equal(got, false, `${v.src}: must stay rejected`);
     else assert.equal(got, v.wantValid, `${v.src}: ${v.desc}`);
   }
 });

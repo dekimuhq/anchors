@@ -14,7 +14,15 @@ export function hashNode(left: Buffer, right: Buffer): Buffer {
   return sha256(Buffer.concat([Buffer.of(0x01), left, right]));
 }
 
-/** RFC 6962 §2.1.1 inclusion-proof verification (recompute root from leaf + audit path). */
+const HASH_LEN = 32;
+const isHash = (b: Buffer): boolean => b.length === HASH_LEN;
+
+/**
+ * Inclusion-proof verification, RFC 9162 §2.1.3.2 (the RFC 6962 algorithm made
+ * exact). Rejects a path that is too short or too long (`sn` must reach 0 exactly
+ * when the path ends, never before) and any hash that is not 32 bytes.
+ * Cross-checked against transparency-dev/merkle (test/merkle-oracle.test.ts).
+ */
 export function verifyInclusionProof(
   leaf: Buffer,
   index: number,
@@ -22,24 +30,32 @@ export function verifyInclusionProof(
   path: Buffer[],
   expectedRoot: Buffer,
 ): boolean {
+  if (!Number.isSafeInteger(index) || !Number.isSafeInteger(treeSize) || index < 0) return false;
   if (index >= treeSize) return false;
+  if (!isHash(leaf) || !isHash(expectedRoot) || !path.every(isHash)) return false;
   let hash = leaf;
   let fn = index;
   let sn = treeSize - 1;
   for (const sibling of path) {
-    if (fn === sn || (fn & 1) === 1) {
+    if (sn === 0) return false; // path longer than the tree is deep
+    if ((fn & 1) === 1 || fn === sn) {
       hash = hashNode(sibling, hash);
-      while (!((fn & 1) === 1 || fn === 0)) { fn >>= 1; sn >>= 1; }
+      while ((fn & 1) === 0 && fn !== 0) { fn >>= 1; sn >>= 1; }
     } else {
       hash = hashNode(hash, sibling);
     }
     fn >>= 1;
     sn >>= 1;
   }
-  return fn === 0 && hash.equals(expectedRoot);
+  return sn === 0 && hash.equals(expectedRoot); // sn > 0 = path too short
 }
 
-/** RFC 6962 §2.1.2 consistency-proof verification between two tree sizes. */
+/**
+ * Consistency-proof verification, RFC 9162 §2.1.4.2. Edge cases follow
+ * transparency-dev/merkle: equal sizes need equal roots and an empty proof; an
+ * empty old tree (first = 0) is consistent only with an empty proof; any other
+ * empty proof is rejected. Malformed input returns false, never throws.
+ */
 export function verifyConsistencyProof(
   first: number,
   second: number,
@@ -47,27 +63,30 @@ export function verifyConsistencyProof(
   firstRoot: Buffer,
   secondRoot: Buffer,
 ): boolean {
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(second) || first < 0) return false;
   if (first > second) return false;
+  if (!isHash(firstRoot) || !isHash(secondRoot) || !proof.every(isHash)) return false;
   if (first === second) return proof.length === 0 && firstRoot.equals(secondRoot);
-  if (first === 0) return true; // empty old tree is consistent with anything
-  let node = proof.slice();
-  // isPowerOfTwo(first): the old root is implicit, prepend it
+  if (first === 0) return proof.length === 0;
+  if (proof.length === 0) return false;
+  const node = proof.slice();
   let fn = first - 1;
   let sn = second - 1;
   while ((fn & 1) === 1) { fn >>= 1; sn >>= 1; }
-  let fr = (fn !== 0) ? node.shift()! : firstRoot;
+  // fn === 0 here iff `first` is a power of two: the old root is implicit, so seed with it.
+  let fr = fn !== 0 ? node.shift()! : firstRoot;
   let sr = fr;
   for (const c of node) {
     if (sn === 0) return false;
     if ((fn & 1) === 1 || fn === sn) {
       fr = hashNode(c, fr);
       sr = hashNode(c, sr);
-      while (!((fn & 1) === 1 || fn === 0)) { fn >>= 1; sn >>= 1; }
+      while ((fn & 1) === 0 && fn !== 0) { fn >>= 1; sn >>= 1; }
     } else {
       sr = hashNode(sr, c);
     }
     fn >>= 1;
     sn >>= 1;
   }
-  return fr.equals(firstRoot) && sr.equals(secondRoot) && sn === 0;
+  return sn === 0 && fr.equals(firstRoot) && sr.equals(secondRoot);
 }
