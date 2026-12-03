@@ -2,7 +2,7 @@
 
 Signed allowlist + hash-chain governance for the Anchored Receipts protocol family.
 
-> **Status:** 1.0.x. `BOOTSTRAP_PUBLISHER_KEY` is the real key pinned from the Phase B6 genesis ceremony (2026-07-17), shipped since 1.0.0. A rotation of that key is a MAJOR version bump.
+> **Status:** 1.0.x. `BOOTSTRAP_PUBLISHER_KEY` is the production key pinned at the Phase B6 genesis (2026-07-17), shipped since 1.0.0. A rotation of that key is a MAJOR version bump.
 
 ## What this is
 
