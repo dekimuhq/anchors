@@ -443,7 +443,7 @@ Every body variant across all 14 families carries an optional nullable field:
 qts_attestation_hash: string | null
 ```
 
-**Semantics:** SHA-256 hash of an `ar.attestation.v1` receipt with `body.service_type = qts` (Qualified Timestamp Service). When present, the receipt's timestamp is considered *qualified* under eIDAS rather than merely RFC 3161.
+**Semantics:** SHA-256 hash of an `ar.attestation.v1` receipt with `body.service_type = qts` (Qualified Timestamp Service). When present, the receipt carries a pointer to an external timestamp attestation. Whether that timestamp is a qualified electronic timestamp under eIDAS depends on the issuing TSA and is not validated by verifiers; the pointer alone does not make the receipt timestamp qualified.
 
 **Wire rules:**
 - Nullable: `null` when no QTS attestation is referenced.
