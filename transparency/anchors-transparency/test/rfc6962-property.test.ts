@@ -249,10 +249,28 @@ test("verifyConsistencyProof: m === n returns false for empty proof with mismatc
   assert.equal(verifyConsistencyProof(8, 8, [], root, other), false);
 });
 
-test("verifyConsistencyProof: m === 0 always returns true (empty old tree)", () => {
+test("verifyConsistencyProof: m === 0 is always rejected (matches transparency-dev/merkle)", () => {
   const ls = leaves(10);
   const root = merkleRoot(ls);
-  assert.ok(verifyConsistencyProof(0, 10, [], Buffer.alloc(32), root));
+  assert.equal(verifyConsistencyProof(0, 10, [], Buffer.alloc(32), root), false);
+  assert.equal(verifyConsistencyProof(0, 10, [root], Buffer.alloc(32), root), false);
+  assert.equal(verifyConsistencyProof(0, 0, [], root, root), false);
+});
+
+test("verifyConsistencyProof: empty proof for 0 < m < n returns false, never throws", () => {
+  const ls = leaves(8);
+  assert.equal(verifyConsistencyProof(6, 8, [], merkleRoot(ls.slice(0, 6)), merkleRoot(ls)), false);
+});
+
+test("verifyInclusionProof: a truncated audit path is rejected", () => {
+  const ls = leaves(16);
+  const root = merkleRoot(ls);
+  const path = auditPath(ls, 5);
+  assert.ok(verifyInclusionProof(ls[5]!, 5, 16, path, root));
+  for (let k = 0; k < path.length; k++) {
+    assert.equal(verifyInclusionProof(ls[5]!, 5, 16, path.slice(0, k), root), false, `prefix ${k}`);
+  }
+  assert.equal(verifyInclusionProof(ls[5]!, 5, 16, [...path, root], root), false, "extra hash");
 });
 
 // ---------------------------------------------------------------------------
@@ -359,4 +377,19 @@ test("appendLeaf grows root correctly: auditPath of original leaf still verifies
       `n=${n}: single-leaf append consistency should verify`,
     );
   }
+});
+
+test("verifiers: tree sizes beyond 2^31 do not wrap (no int32 bitwise truncation)", () => {
+  // Single-leaf subtree at the far right of a 2^32 + 1 tree: index 2^32, path = [root of first 2^32].
+  const left = hashLeaf(Buffer.from("L"));
+  const leaf = hashLeaf(Buffer.from("R"));
+  const root = hashNode(left, leaf);
+  assert.ok(verifyInclusionProof(leaf, 2 ** 32, 2 ** 32 + 1, [left], root));
+  assert.equal(verifyInclusionProof(leaf, 2 ** 32, 2 ** 32 + 1, [], root), false);
+  // A valid proof for leaf i must not also verify the claim "leaf i + 2^32" (int32 aliasing).
+  const ls = leaves(8);
+  const r8 = merkleRoot(ls);
+  const p3 = auditPath(ls, 3);
+  assert.ok(verifyInclusionProof(ls[3]!, 3, 8, p3, r8));
+  assert.equal(verifyInclusionProof(ls[3]!, 3 + 2 ** 32, 2 ** 32 + 8, p3, r8), false);
 });

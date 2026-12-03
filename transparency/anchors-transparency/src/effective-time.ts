@@ -47,8 +47,8 @@
  *     infeasible.)
  *   - **Audit-path completeness.** The path length must EXACTLY equal the RFC 6962
  *     audit-path length for `(index, tree_size)`. A short/empty path must never
- *     validate: `verifyInclusionProof` alone returns `true` for an empty path when
- *     `leaf === root` (index 0), so the length check is load-bearing, not cosmetic.
+ *     validate. `verifyInclusionProof` now rejects short and long paths itself
+ *     (RFC 9162 §2.1.3.2); this length check stays as defence in depth.
  *
  * ## Known limit (documented next slice, NOT a bug)
  *
@@ -139,8 +139,7 @@ function largestPowerOfTwoSmallerThan(n: number): number {
  * The exact RFC 6962 audit-path length for leaf `index` in a tree of `treeSize`.
  * Mirrors the recursion of `tree.ts`'s `auditPath` (each split adds one sibling),
  * so a proof whose `path.length` differs is structurally malformed and must be
- * rejected. This closes the empty-/short-path hole in `verifyInclusionProof`,
- * which checks `fn === 0 && hash === root` without validating path completeness.
+ * rejected. Defence in depth: `verifyInclusionProof` enforces the same bound.
  */
 function auditPathLength(index: number, treeSize: number): number {
   if (treeSize <= 1) return 0;

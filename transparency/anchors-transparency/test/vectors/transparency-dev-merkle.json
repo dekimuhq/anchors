@@ -1,0 +1,2638 @@
+{
+ "_provenance": {
+  "source": "https://github.com/transparency-dev/merkle",
+  "commit": "29b90f24a06d3f3fc564771b568414cb76227931",
+  "license": "Apache-2.0 (Copyright Google LLC and transparency-dev authors); fixtures transcribed unmodified except base64 -> lowercase hex.",
+  "files": [
+   "testdata/inclusion/**/*.json",
+   "testdata/consistency/**/*.json",
+   "rfc6962/rfc6962_test.go",
+   "testonly/constants.go"
+  ],
+  "notes": [
+   "Each inclusion/consistency vector carries its upstream path in `src`.",
+   "wantValid=false mirrors upstream wantErr=true. Upstream returns an error for a rejected proof; our verifiers return false.",
+   "Not covered: testdata/subtreeinclusion and testdata/subtreeconsistency (draft-ietf-plants-merkle-tree-certs subtree proofs) have no counterpart in this package.",
+   "Edge cases match upstream: size1=0 is always rejected. One deliberate divergence, stricter than upstream: roots that are not 32 bytes are rejected even where upstream accepts two equal placeholder roots (sizes-are-equal-one-and-proof-is-empty). Many upstream negatives use 12-byte placeholder roots; the test re-runs those with 32-byte roots so they also exercise the size/proof logic.",
+   "Reference tree: 8 leaf inputs from testonly.LeafInputs(); leaf hashes and per-size roots are upstream NodeHashes()/RootHashes() constants."
+  ]
+ },
+ "hashVectors": [
+  {
+   "desc": "RFC6962 empty-string leaf (hashLeaf of empty input)",
+   "kind": "leaf",
+   "inputHex": "",
+   "wantHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+  },
+  {
+   "desc": "RFC6962 Leaf (L123456)",
+   "kind": "leaf",
+   "inputHex": "4c313233343536",
+   "wantHex": "395aa064aa4c29f7010acfe3f25db9485bbd4b91897b6ad7ad547639252b4d56"
+  },
+  {
+   "desc": "RFC6962 Node (N123, N456)",
+   "kind": "node",
+   "leftHex": "4e313233",
+   "rightHex": "4e343536",
+   "wantHex": "aa217fe888e47007fa15edab33c2b492a722cb106c64667fc2b044444de66bbb"
+  },
+  {
+   "desc": "RFC6962 empty tree root = SHA-256 of empty string (not exposed: merkleRoot throws on empty tree)",
+   "kind": "emptyRoot",
+   "wantHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+ ],
+ "referenceTree": {
+  "leafInputsHex": [
+   "",
+   "00",
+   "10",
+   "2021",
+   "3031",
+   "40414243",
+   "5051525354555657",
+   "606162636465666768696a6b6c6d6e6f"
+  ],
+  "leafHashesHex": [
+   "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "07506a85fd9dd2f120eb694f86011e5bb4662e5c415a62917033d4a9624487e7",
+   "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+   "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+   "46f6ffadd3d06a09ff3c5860d2755c8b9819db7df44251788c7d8e3180de8eb1"
+  ],
+  "rootsBySizeHex": [
+   "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7",
+   "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328"
+  ],
+  "note": "rootsBySizeHex[i] is the root of the first i+1 leaves"
+ },
+ "inclusion": [
+  {
+   "src": "testdata/inclusion/0/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/happy-path.json",
+   "desc": "happy path",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/inclusion/0/leafIdx-XOR-@2.json",
+   "desc": "leafIdx XOR @2",
+   "leafIndex": 2,
+   "treeSize": 1,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/leafIdx-plus-@1.json",
+   "desc": "leafIdx plus @1",
+   "leafIndex": 1,
+   "treeSize": 1,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/leafIdx-sub-@1.json",
+   "desc": "leafIdx sub @1",
+   "leafIndex": 18446744073709552000,
+   "treeSize": 1,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/preceding-garbage.json",
+   "desc": "preceding garbage",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/preceding-root.json",
+   "desc": "preceding root",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/random-root.json",
+   "desc": "random root",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/trailing-garbage.json",
+   "desc": "trailing garbage",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/trailing-root.json",
+   "desc": "trailing root",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/treeSize-div-@2.json",
+   "desc": "treeSize div @2",
+   "leafIndex": 0,
+   "treeSize": 0,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/treeSize-mul-@2.json",
+   "desc": "treeSize mul @2",
+   "leafIndex": 0,
+   "treeSize": 2,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/0/wrong-leaf.json",
+   "desc": "wrong leaf",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "leafHashHex": "57726f6e674c656166",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/happy-path.json",
+   "desc": "happy path",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/inclusion/1/inserted-component.json",
+   "desc": "inserted component",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "abacaba000000000000000000000000000000000000000000060061e00123456",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/leafIdx-XOR-@2.json",
+   "desc": "leafIdx XOR @2",
+   "leafIndex": 2,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/leafIdx-plus-@1.json",
+   "desc": "leafIdx plus @1",
+   "leafIndex": 1,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/leafIdx-sub-@1.json",
+   "desc": "leafIdx sub @1",
+   "leafIndex": 18446744073709552000,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/modified-proof[0]-bit-@3.json",
+   "desc": "modified proof[0] bit @3",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "9ea296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/modified-proof[1]-bit-@3.json",
+   "desc": "modified proof[1] bit @3",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "57083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/modified-proof[2]-bit-@3.json",
+   "desc": "modified proof[2] bit @3",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6347aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/preceding-garbage.json",
+   "desc": "preceding garbage",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "",
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/preceding-root.json",
+   "desc": "preceding root",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/random-root.json",
+   "desc": "random root",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/removed-component.json",
+   "desc": "removed component",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/trailing-garbage.json",
+   "desc": "trailing garbage",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4",
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/trailing-root.json",
+   "desc": "trailing root",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4",
+    "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/treeSize-div-@2.json",
+   "desc": "treeSize div @2",
+   "leafIndex": 0,
+   "treeSize": 4,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/treeSize-mul-@2.json",
+   "desc": "treeSize mul @2",
+   "leafIndex": 0,
+   "treeSize": 16,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/1/wrong-leaf.json",
+   "desc": "wrong leaf",
+   "leafIndex": 0,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "57726f6e674c656166",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/happy-path.json",
+   "desc": "happy path",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/inclusion/2/inserted-component.json",
+   "desc": "inserted component",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "abacaba000000000000000000000000000000000000000000060061e00123456",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/leafIdx-XOR-@2.json",
+   "desc": "leafIdx XOR @2",
+   "leafIndex": 7,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/leafIdx-plus-@1.json",
+   "desc": "leafIdx plus @1",
+   "leafIndex": 6,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/leafIdx-sub-@1.json",
+   "desc": "leafIdx sub @1",
+   "leafIndex": 4,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/modified-proof[0]-bit-@3.json",
+   "desc": "modified proof[0] bit @3",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "b41a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/modified-proof[1]-bit-@3.json",
+   "desc": "modified proof[1] bit @3",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "c2854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/modified-proof[2]-bit-@3.json",
+   "desc": "modified proof[2] bit @3",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "db7ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/preceding-garbage.json",
+   "desc": "preceding garbage",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/preceding-root.json",
+   "desc": "preceding root",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/random-root.json",
+   "desc": "random root",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/removed-component.json",
+   "desc": "removed component",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/trailing-garbage.json",
+   "desc": "trailing garbage",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7",
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/trailing-root.json",
+   "desc": "trailing root",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7",
+    "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/treeSize-div-@2.json",
+   "desc": "treeSize div @2",
+   "leafIndex": 5,
+   "treeSize": 4,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/treeSize-mul-@2.json",
+   "desc": "treeSize mul @2",
+   "leafIndex": 5,
+   "treeSize": 16,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "4271a26be0d8a84f0bd54c8c302e7cb3a3b5d1fa6780a40bcce2873477dab658",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/2/wrong-leaf.json",
+   "desc": "wrong leaf",
+   "leafIndex": 5,
+   "treeSize": 8,
+   "rootHex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "leafHashHex": "57726f6e674c656166",
+   "proofHex": [
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/happy-path.json",
+   "desc": "happy path",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/inclusion/3/leafIdx-XOR-@2.json",
+   "desc": "leafIdx XOR @2",
+   "leafIndex": 0,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/leafIdx-plus-@1.json",
+   "desc": "leafIdx plus @1",
+   "leafIndex": 3,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/leafIdx-sub-@1.json",
+   "desc": "leafIdx sub @1",
+   "leafIndex": 1,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/modified-proof[0]-bit-@3.json",
+   "desc": "modified proof[0] bit @3",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "f2c54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/preceding-garbage.json",
+   "desc": "preceding garbage",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "",
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/preceding-root.json",
+   "desc": "preceding root",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/random-root.json",
+   "desc": "random root",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/removed-component.json",
+   "desc": "removed component",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/trailing-garbage.json",
+   "desc": "trailing garbage",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/trailing-root.json",
+   "desc": "trailing root",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+    "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/treeSize-div-@2.json",
+   "desc": "treeSize div @2",
+   "leafIndex": 2,
+   "treeSize": 1,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/treeSize-mul-@2.json",
+   "desc": "treeSize mul @2",
+   "leafIndex": 2,
+   "treeSize": 6,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "0298d122906dcfc10892cb53a73992fc5b9f493ea4c9badb27b791b4127a7fe7",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/3/wrong-leaf.json",
+   "desc": "wrong leaf",
+   "leafIndex": 2,
+   "treeSize": 3,
+   "rootHex": "aeb6bcfe274b70a14fb067a5e5578264db0fa9b51af5e0ba159158f329e06e77",
+   "leafHashHex": "57726f6e674c656166",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/happy-path.json",
+   "desc": "happy path",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/inclusion/4/inserted-component.json",
+   "desc": "inserted component",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "abacaba000000000000000000000000000000000000000000060061e00123456",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/leafIdx-XOR-@2.json",
+   "desc": "leafIdx XOR @2",
+   "leafIndex": 3,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/leafIdx-plus-@1.json",
+   "desc": "leafIdx plus @1",
+   "leafIndex": 2,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/leafIdx-sub-@1.json",
+   "desc": "leafIdx sub @1",
+   "leafIndex": 0,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/modified-proof[0]-bit-@3.json",
+   "desc": "modified proof[0] bit @3",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "66340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/modified-proof[1]-bit-@3.json",
+   "desc": "modified proof[1] bit @3",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "57083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/modified-proof[2]-bit-@3.json",
+   "desc": "modified proof[2] bit @3",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "b41a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/preceding-garbage.json",
+   "desc": "preceding garbage",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "",
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/preceding-root.json",
+   "desc": "preceding root",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/random-root.json",
+   "desc": "random root",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/removed-component.json",
+   "desc": "removed component",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/trailing-garbage.json",
+   "desc": "trailing garbage",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/trailing-root.json",
+   "desc": "trailing root",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/treeSize-div-@2.json",
+   "desc": "treeSize div @2",
+   "leafIndex": 1,
+   "treeSize": 2,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/treeSize-mul-@2.json",
+   "desc": "treeSize mul @2",
+   "leafIndex": 1,
+   "treeSize": 10,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/4/wrong-leaf.json",
+   "desc": "wrong leaf",
+   "leafIndex": 1,
+   "treeSize": 5,
+   "rootHex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "leafHashHex": "57726f6e674c656166",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/0/empty-root-and-random-leaf.json",
+   "desc": "empty root and random leaf",
+   "leafIndex": 0,
+   "treeSize": 0,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/0/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 0,
+   "treeSize": 0,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/0/random-leaf.json",
+   "desc": "random leaf",
+   "leafIndex": 0,
+   "treeSize": 0,
+   "rootHex": "",
+   "leafHashHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/1/empty-root-and-random-leaf.json",
+   "desc": "empty root and random leaf",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/1/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/1/random-leaf.json",
+   "desc": "random leaf",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "",
+   "leafHashHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/2/empty-root-and-random-leaf.json",
+   "desc": "empty root and random leaf",
+   "leafIndex": 1,
+   "treeSize": 0,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/2/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 1,
+   "treeSize": 0,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/2/random-leaf.json",
+   "desc": "random leaf",
+   "leafIndex": 1,
+   "treeSize": 0,
+   "rootHex": "",
+   "leafHashHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/3/empty-root-and-random-leaf.json",
+   "desc": "empty root and random leaf",
+   "leafIndex": 2,
+   "treeSize": 1,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/3/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 2,
+   "treeSize": 1,
+   "rootHex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "leafHashHex": "",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/additional/3/random-leaf.json",
+   "desc": "random leaf",
+   "leafIndex": 2,
+   "treeSize": 1,
+   "rootHex": "",
+   "leafHashHex": "abacaba000000000000000000000000000000000000000000060061e00123456",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/single-entry/empty-leaf.json",
+   "desc": "empty leaf",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "0d3aed023148ffd2a259fbd0cdc7fb3cf975658760d3775b82af6f90aacc2dfc",
+   "leafHashHex": "",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/single-entry/empty-root-and-leaf.json",
+   "desc": "empty root and leaf",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "",
+   "leafHashHex": "",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/single-entry/empty-root.json",
+   "desc": "empty root",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "",
+   "leafHashHex": "0d3aed023148ffd2a259fbd0cdc7fb3cf975658760d3775b82af6f90aacc2dfc",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/inclusion/single-entry/matching-root-and-leaf.json",
+   "desc": "matching root and leaf",
+   "leafIndex": 0,
+   "treeSize": 1,
+   "rootHex": "0d3aed023148ffd2a259fbd0cdc7fb3cf975658760d3775b82af6f90aacc2dfc",
+   "leafHashHex": "0d3aed023148ffd2a259fbd0cdc7fb3cf975658760d3775b82af6f90aacc2dfc",
+   "proofHex": [],
+   "wantValid": true
+  }
+ ],
+ "consistency": [
+  {
+   "src": "testdata/consistency/0/happy-path.json",
+   "desc": "happy path",
+   "size1": 1,
+   "size2": 1,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/consistency/1/empty-proof.json",
+   "desc": "empty proof",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/happy-path.json",
+   "desc": "happy path",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/consistency/1/modified-proof@0-bit-@4.json",
+   "desc": "modified proof@0 bit @4",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "86a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/modified-proof@1-bit-@4.json",
+   "desc": "modified proof@1 bit @4",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "4f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/modified-proof@2-bit-@4.json",
+   "desc": "modified proof@2 bit @4",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "7b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/preceding-garbage.json",
+   "desc": "preceding garbage",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "",
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/preceding-proof-@0.json",
+   "desc": "preceding proof @0",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/preceding-root1.json",
+   "desc": "preceding root1",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/preceding-root2.json",
+   "desc": "preceding root2",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/size1-XOR-@2.json",
+   "desc": "size1 XOR @2",
+   "size1": 3,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/size1-plus-@1.json",
+   "desc": "size1 plus @1",
+   "size1": 2,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/size1-sub-@1.json",
+   "desc": "size1 sub @1",
+   "size1": 0,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/size2-div-@2.json",
+   "desc": "size2 div @2",
+   "size1": 1,
+   "size2": 4,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/size2-mul-@2.json",
+   "desc": "size2 mul @2",
+   "size1": 1,
+   "size2": 16,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/swapped-roots.json",
+   "desc": "swapped roots",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "root2Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/trailing-garbage.json",
+   "desc": "trailing garbage",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4",
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/trailing-root1.json",
+   "desc": "trailing root1",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4",
+    "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/trailing-root2.json",
+   "desc": "trailing root2",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4",
+    "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/truncated-proof.json",
+   "desc": "truncated proof",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/wrong-root1.json",
+   "desc": "wrong root1",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "57726f6e67526f6f74",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/1/wrong-root2.json",
+   "desc": "wrong root2",
+   "size1": 1,
+   "size2": 8,
+   "root1Hex": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+   "root2Hex": "57726f6e67526f6f74",
+   "proofHex": [
+    "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "6b47aaf29ee3c2af9af889bc1fb9254dabd31177f16232dd6aab035ca39bf6e4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/empty-proof.json",
+   "desc": "empty proof",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/happy-path.json",
+   "desc": "happy path",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/consistency/2/modified-proof@0-bit-@4.json",
+   "desc": "modified proof@0 bit @4",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "1ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/modified-proof@1-bit-@4.json",
+   "desc": "modified proof@1 bit @4",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "da854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/modified-proof@2-bit-@4.json",
+   "desc": "modified proof@2 bit @4",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "c37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/preceding-garbage.json",
+   "desc": "preceding garbage",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "",
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/preceding-proof-@0.json",
+   "desc": "preceding proof @0",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/preceding-root1.json",
+   "desc": "preceding root1",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/preceding-root2.json",
+   "desc": "preceding root2",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/size1-XOR-@2.json",
+   "desc": "size1 XOR @2",
+   "size1": 4,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/size1-plus-@1.json",
+   "desc": "size1 plus @1",
+   "size1": 7,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/size1-sub-@1.json",
+   "desc": "size1 sub @1",
+   "size1": 5,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/size2-div-@2.json",
+   "desc": "size2 div @2",
+   "size1": 6,
+   "size2": 4,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/size2-mul-@2.json",
+   "desc": "size2 mul @2",
+   "size1": 6,
+   "size2": 16,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/swapped-roots.json",
+   "desc": "swapped roots",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "root2Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/trailing-garbage.json",
+   "desc": "trailing garbage",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7",
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/trailing-root1.json",
+   "desc": "trailing root1",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7",
+    "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/trailing-root2.json",
+   "desc": "trailing root2",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7",
+    "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/truncated-proof.json",
+   "desc": "truncated proof",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/wrong-root1.json",
+   "desc": "wrong root1",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "57726f6e67526f6f74",
+   "root2Hex": "5dc9da79a70659a9ad559cb701ded9a2ab9d823aad2f4960cfe370eff4604328",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/2/wrong-root2.json",
+   "desc": "wrong root2",
+   "size1": 6,
+   "size2": 8,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "57726f6e67526f6f74",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "ca854ea128ed050b41b35ffc1b87b8eb2bde461e9e3b5596ece6b9d5975a0ae0",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/empty-proof.json",
+   "desc": "empty proof",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/happy-path.json",
+   "desc": "happy path",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/consistency/3/modified-proof@0-bit-@4.json",
+   "desc": "modified proof@0 bit @4",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "4f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/modified-proof@1-bit-@4.json",
+   "desc": "modified proof@1 bit @4",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "ac1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/preceding-garbage.json",
+   "desc": "preceding garbage",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/preceding-proof-@0.json",
+   "desc": "preceding proof @0",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/preceding-root1.json",
+   "desc": "preceding root1",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/preceding-root2.json",
+   "desc": "preceding root2",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/size1-XOR-@2.json",
+   "desc": "size1 XOR @2",
+   "size1": 0,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/size1-plus-@1.json",
+   "desc": "size1 plus @1",
+   "size1": 3,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/size1-sub-@1.json",
+   "desc": "size1 sub @1",
+   "size1": 1,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/size2-div-@2.json",
+   "desc": "size2 div @2",
+   "size1": 2,
+   "size2": 2,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/size2-mul-@2.json",
+   "desc": "size2 mul @2",
+   "size1": 2,
+   "size2": 10,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/swapped-roots.json",
+   "desc": "swapped roots",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "root2Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/trailing-garbage.json",
+   "desc": "trailing garbage",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/trailing-root1.json",
+   "desc": "trailing root1",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/trailing-root2.json",
+   "desc": "trailing root2",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b",
+    "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/truncated-proof.json",
+   "desc": "truncated proof",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/wrong-root1.json",
+   "desc": "wrong root1",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "57726f6e67526f6f74",
+   "root2Hex": "4e3bbb1f7b478dcfe71fb631631519a3bca12c9aefca1612bfce4c13a86264d4",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/3/wrong-root2.json",
+   "desc": "wrong root2",
+   "size1": 2,
+   "size2": 5,
+   "root1Hex": "fac54203e7cc696cf0dfcb42c92a1d9dbaf70ad9e621f4bd8d98662f00e3c125",
+   "root2Hex": "57726f6e67526f6f74",
+   "proofHex": [
+    "5f083f0a1a33ca076a95279832580db3e0ef4584bdff1f54c8a360f50de3031e",
+    "bc1a0643b12e4d2d7c77918f44e0f4f79a838b6cf9ec5b5c283e1f4d88599e6b"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/empty-proof.json",
+   "desc": "empty proof",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/happy-path.json",
+   "desc": "happy path",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/consistency/4/modified-proof@0-bit-@4.json",
+   "desc": "modified proof@0 bit @4",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "1ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/modified-proof@1-bit-@4.json",
+   "desc": "modified proof@1 bit @4",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "a08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/modified-proof@2-bit-@4.json",
+   "desc": "modified proof@2 bit @4",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "c37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/preceding-garbage.json",
+   "desc": "preceding garbage",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "",
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/preceding-proof-@0.json",
+   "desc": "preceding proof @0",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/preceding-root1.json",
+   "desc": "preceding root1",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/preceding-root2.json",
+   "desc": "preceding root2",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/size1-XOR-@2.json",
+   "desc": "size1 XOR @2",
+   "size1": 4,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/size1-plus-@1.json",
+   "desc": "size1 plus @1",
+   "size1": 7,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/size1-sub-@1.json",
+   "desc": "size1 sub @1",
+   "size1": 5,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/size2-div-@2.json",
+   "desc": "size2 div @2",
+   "size1": 6,
+   "size2": 3,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/size2-mul-@2.json",
+   "desc": "size2 mul @2",
+   "size1": 6,
+   "size2": 14,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/swapped-roots.json",
+   "desc": "swapped roots",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "root2Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/trailing-garbage.json",
+   "desc": "trailing garbage",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7",
+    ""
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/trailing-root1.json",
+   "desc": "trailing root1",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7",
+    "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/trailing-root2.json",
+   "desc": "trailing root2",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7",
+    "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/truncated-proof.json",
+   "desc": "truncated proof",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/wrong-root1.json",
+   "desc": "wrong root1",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "57726f6e67526f6f74",
+   "root2Hex": "ddb89be403809e325750d3d263cd78929c2942b7942a34b77e122c9594a74c8c",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/4/wrong-root2.json",
+   "desc": "wrong root2",
+   "size1": 6,
+   "size2": 7,
+   "root1Hex": "76e67dadbcdf1e10e1b74ddc608abd2f98dfb16fbce75277b5232a127f2087ef",
+   "root2Hex": "57726f6e67526f6f74",
+   "proofHex": [
+    "0ebc5d3437fbe2db158b9f126a1d118e308181031d0a949f8dededebc558ef6a",
+    "b08693ec2e721597130641e8211e7eedccb4c26413963eee6c1e2ed16ffb1a5f",
+    "d37ee418976dd95753c1c73862b9398fa2a2cf9b4ff0fdfe8b30cd95209614b7"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/consistency-check-on-empty-tree-size1-is-zero-is-useless.json",
+   "desc": "consistency check on empty tree (size1 is zero) is useless",
+   "size1": 0,
+   "size2": 1,
+   "root1Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "root2Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "proofHex": [
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/roots-do-not-match-and-sizes-are-zero.json",
+   "desc": "roots do not match and sizes are zero",
+   "size1": 0,
+   "size2": 0,
+   "root1Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/roots-do-not-not-match-and-sizes-are-one.json",
+   "desc": "roots do not not match and sizes are one",
+   "size1": 1,
+   "size2": 1,
+   "root1Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/size1-is-greater-than-size2-again.json",
+   "desc": "size1 is greater than size2 again",
+   "size1": 2,
+   "size2": 1,
+   "root1Hex": "646f6e277420636172652031",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/size1-is-greater-than-size2.json",
+   "desc": "size1 is greater than size2",
+   "size1": 1,
+   "size2": 0,
+   "root1Hex": "646f6e277420636172652031",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/size1-is-zero-and-does-not-equal-size2.json",
+   "desc": "size1 is zero and does not equal size2",
+   "size1": 0,
+   "size2": 1,
+   "root1Hex": "646f6e277420636172652031",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/size1-is-zero-and-size2-is-not-zero.json",
+   "desc": "size1 is zero and size2 is not zero",
+   "size1": 0,
+   "size2": 1,
+   "root1Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/sizes-are-equal-one-and-proof-is-empty.json",
+   "desc": "sizes are equal (one) and proof is empty",
+   "size1": 1,
+   "size2": 1,
+   "root1Hex": "646f6e277420636172652032",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": true
+  },
+  {
+   "src": "testdata/consistency/additional/sizes-are-equal-one-but-roots-are-not.json",
+   "desc": "sizes are equal (one) but roots are not",
+   "size1": 1,
+   "size2": 1,
+   "root1Hex": "646f6e277420636172652031",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/sizes-are-equal-zero-and-proof-is-empty.json",
+   "desc": "sizes are equal (zero) and proof is empty",
+   "size1": 0,
+   "size2": 0,
+   "root1Hex": "646f6e277420636172652031",
+   "root2Hex": "646f6e277420636172652031",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/sizes-are-equal-zero-but-roots-are-not.json",
+   "desc": "sizes are equal (zero) but roots are not",
+   "size1": 0,
+   "size2": 0,
+   "root1Hex": "646f6e277420636172652031",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/sizes-do-not-watch-and-proof-is-empty.json",
+   "desc": "sizes do not watch and proof is empty",
+   "size1": 1,
+   "size2": 2,
+   "root1Hex": "646f6e277420636172652031",
+   "root2Hex": "646f6e277420636172652032",
+   "proofHex": [],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/sizes-match-but-proof-is-not-empty-and-sizes-are-one.json",
+   "desc": "sizes match but proof is not empty and sizes are one",
+   "size1": 1,
+   "size2": 1,
+   "root1Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "root2Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "proofHex": [
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   ],
+   "wantValid": false
+  },
+  {
+   "src": "testdata/consistency/additional/sizes-match-but-proof-is-not-empty-and-sizes-are-zero.json",
+   "desc": "sizes match but proof is not empty and sizes are zero",
+   "size1": 0,
+   "size2": 0,
+   "root1Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "root2Hex": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "proofHex": [
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   ],
+   "wantValid": false
+  }
+ ]
+}
