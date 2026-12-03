@@ -2,7 +2,7 @@
 
 Signed allowlist + hash-chain governance for the Anchored Receipts protocol family.
 
-> **Pre-B6 status:** This package ships a PLACEHOLDER `BOOTSTRAP_PUBLISHER_KEY` until the bootstrap-key ceremony (Phase B6) lands the real value. No production verifier should consume this package until version 0.1.0 stable with the real key is published.
+> **Status:** 1.0.x. `BOOTSTRAP_PUBLISHER_KEY` is the production key pinned at the Phase B6 genesis (2026-07-17), shipped since 1.0.0. A rotation of that key is a MAJOR version bump.
 
 ## What this is
 
@@ -21,19 +21,20 @@ Signed allowlist + hash-chain governance for the Anchored Receipts protocol fami
 npm install @dekimuhq/anchors-trusted-issuers
 ```
 
-## Surface preview
+## Surface
+
+The full public surface is exported from `src/index.ts`:
 
 ```ts
-// B0 (ships now):
-export type { TrustedIssuerListV1, TrustedIssuerListUnsignedV1, TrustedIssuerRecord, FamilySlug } from "./types.ts";
-
-// B1+ (placeholder until those tasks land):
-// export { fetchTrustedIssuers } from "./fetch.ts";
-// export { verifyTrustedIssuersList } from "./verify.ts";
-// export { TrustedIssuersSourceFromList } from "./source.ts";
-// export { verifyHashChain } from "./chain.ts";
-// export { BOOTSTRAP_PUBLISHER_KEY } from "./bootstrap.ts";
-// export { makeDefaultTrustedIssuersSource } from "./default-source.ts";
+export type { TrustedIssuerListV1, TrustedIssuerListUnsignedV1, TrustedIssuerRecord, FamilySlug, PqcMandate } from "./types.ts";
+export { parseTrustedIssuerList } from "./schema.ts";
+export { fetchTrustedIssuers } from "./fetch.ts";
+export { verifyTrustedIssuersList } from "./verify.ts";
+export { TrustedIssuersSourceFromList } from "./source.ts";
+export { verifyHashChain, sha256OfCanonical } from "./chain.ts";
+export { BOOTSTRAP_PUBLISHER_KEY } from "./bootstrap.ts";
+export { makeDefaultTrustedIssuersSource } from "./default-source.ts";
+export { issuerPqcRequirement, satisfiesIssuerPqc, makeVerifyIssuerPqc } from "./pqc-policy.ts";
 ```
 
 ## Security model
@@ -44,7 +45,7 @@ Rotation cadence: 1 year / 90-day overlap window / MAJOR version bump per rotati
 
 ## Versioning
 
-Pre-1.0; minor versions may break the public API. Lockfile pinning (`@dekimuhq/anchors-trusted-issuers@0.1.0`) is required until 1.0.0 stable is published.
+1.0.x, semver. A change to `BOOTSTRAP_PUBLISHER_KEY` is a MAJOR bump, because verifiers on older versions cannot trust a list signed by the new key; pin the version you have reviewed.
 
 ## License
 

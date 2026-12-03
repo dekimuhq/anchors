@@ -226,18 +226,18 @@ Every member spec's anchor flow §7 and verifier package SHOULD reference these 
 | APR | shipped | 89 (apr 89; no profiles package) | shipped | shipped |
 | ACR | shipped | 187 (acr 145 + acr-profiles 42) | shipped | shipped |
 | ARR | shipped | 224 (arr 178 + arr-profiles 46) | shipped | shipped |
-| ADR | shipped | 196 (adr 151 + adr-profiles 45) | shipped | — |
+| ADR | shipped | 219 (adr 152 + adr-profiles 67) | shipped | — |
 | ATR | shipped | 175 (verifier 75 + profiles 77 + issuer-kit 23) | shipped | — |
 | APuR | shipped | 171 (verifier 99 + profiles 49 + issuer-kit 23) | shipped | — |
 | AER | shipped | 118 (aer 71 + aer-profiles 47; verifier + issuer-kit consolidated into `@dekimuhq/aer` — re-measured 2026-09-02) | ~3.5 weeks | shipped |
-| AAR | shipped | 228 (aar 101 + aar-profiles 76 + aar-tsl 51) | shipped | shipped |
+| AAR | shipped | 234 (aar 101 + aar-profiles 76 + aar-tsl 57) | shipped | shipped |
 | ALR | shipped | 161 (alr 120 + alr-profiles 41) | shipped | shipped |
 | ANR | shipped | 275 (verifier 161 + issuer-kit 45 + profiles 69) | shipped | shipped |
-| ABR | shipped | 460 (verifier 204 + issuer-kit 113 + profiles 143) | shipped | shipped |
+| ABR | shipped | 481 (abr 317 + abr-profiles 164) | shipped | shipped |
 | ASR | shipped | 409 (asr 292 + asr-profiles 117) | shipped | shipped |
 | AIR | shipped | 470 (verifier 247 + issuer-kit 112 + profiles 111) | shipped | shipped |
 | ATokR | shipped | 109 (atokr 77 + atokr-profiles 32; verifier + issuer-kit consolidated into `@dekimuhq/atokr` — re-measured 2026-09-02) | shipped | shipped |
-| AActR | shipped | 223 (action 142 + action-profiles 81) | ~0.5 eng-eq | shipped (2026-06-08) |
+| AActR | shipped | 228 (action 147 + action-profiles 81) | ~0.5 eng-eq | shipped (2026-06-08) |
 | AQR | shipped | 156 (quality 109 + quality-profiles 47) | ~0.5 eng-eq | shipped (2026-06-19) |
 | AGR | shipped | 99 (guard 47 + guard-profiles 7 + guard-detect 45) | ~0.5 eng-eq | shipped (2026-06-20) |
 | AGrR | shipped | 125 (grounding 57 + grounding-profiles 59 + grounding-check 9) | ~0.5 eng-eq | shipped (2026-06-20) |
