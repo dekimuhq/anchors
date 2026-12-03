@@ -45,7 +45,8 @@ import {
   hashReceipt,
 } from "@dekimuhq/acr";
 
-// Single-receipt signature check — fast, no external lookups.
+// Self-consistency check only — the key is taken from the receipt itself, so
+// this does NOT prove who issued it. For trust, use verifyReceipt(receipt, { resolveKey, verifyIssuerTrust }).
 if (!verifyReceiptSignature(receipt)) throw new Error("signature invalid");
 
 // Full lifecycle walk — consent + optional modifications + optional withdrawal.

@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import * as crypto from "node:crypto";
 import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope, FamilyVerifyResult } from "@dekimuhq/anchors-envelope";
-import { canonicalize } from "../src/index.ts";
+import { canonicalize, base64UrlDecode } from "../src/index.ts";
 import { base64UrlEncode as arrBase64Encode } from "../src/index.ts";
 import type { ARRReceipt } from "../src/index.ts";
 import { verifyReceipt } from "../src/index.ts";
@@ -106,11 +106,44 @@ async function buildV2Envelope(
 
 test("verifyReceipt: v=1 erasure receipt dispatches to legacy verifier", async () => {
   const { receipt } = buildV1Receipt();
+  const pub = base64UrlDecode(receipt.iss_key.slice("ed25519:".length));
   const result = await verifyReceipt(receipt, {
     v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" },
+    resolveKey: () => pub,
   });
   assert.equal(result.envelope_version, 1);
   assert.equal(result.signature_valid, true);
+});
+
+// ── Regression (audit C-4): v1 path must honour the caller's resolver/trust ──
+
+test("verifyReceipt: v=1 without a key resolver fails closed", async () => {
+  const { receipt } = buildV1Receipt();
+  const result = await verifyReceipt(receipt, {
+    v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" },
+  });
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "v1_requires_key_resolver");
+});
+
+test("verifyReceipt: v=1 attacker key refused when resolver returns null", async () => {
+  const { receipt } = buildV1Receipt();
+  const result = await verifyReceipt(receipt, {
+    v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" },
+    resolveKey: () => null,
+  });
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "no_key_resolver");
+});
+
+test("verifyReceipt: v=1 resolver key differing from iss_key is refused", async () => {
+  const { receipt } = buildV1Receipt();
+  const result = await verifyReceipt(receipt, {
+    v1Opts: { anchorInclusionTime: "2026-05-16T09:15:00Z" },
+    resolveKey: () => new Uint8Array(32).fill(7),
+  });
+  assert.equal(result.signature_valid, false);
+  assert.equal(result.reason, "v1_iss_key_mismatch");
 });
 
 // ── Test 2: v=2 ARR erasure receipt dispatches to envelope verifier ──────────
