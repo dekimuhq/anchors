@@ -6,16 +6,20 @@
  * of envelopes), routes every receipt to its family verifier by `claim_type`,
  * and reports a per-receipt verdict. No network, no trust in the Dekimu SaaS:
  * by default the issuer key is taken from the receipt's embedded `iss_key`
- * (self-certifying). Pass `--trusted-keys <file>` (a JSON array of
- * `ed25519:<base64url>` fingerprints) to require a known issuer.
+ * (self-certifying) and the run exits 3, not 0: the signature holds but the
+ * issuer is not established. Pass `--trusted-keys <file>` (a JSON array of
+ * `{ "key": "ed25519:<base64url>", "iss": "<issuer>" }` entries; bare
+ * fingerprint strings are accepted but unbound) to require a known issuer.
  *
  * The work is split so it is testable without spawning a process:
  *   - `runCli(argv, deps)` is pure-ish — `deps.readFile` is injected and it
  *     returns `{ exitCode, stdout, stderr }` instead of writing/exiting.
  *   - The `#!` entry at the bottom wires real fs + process and runs it.
  *
- * Exit codes: 0 = every receipt valid · 1 = at least one invalid/undispatched ·
- * 2 = usage error or unreadable/invalid input file.
+ * Exit codes: 0 = every receipt valid and its key bound to its `iss` · 1 = at
+ * least one invalid/undispatched/untrusted/issuer-mismatch · 2 = usage error or
+ * unreadable/invalid input file · 3 = every signature valid but at least one
+ * receipt only self-certified or matched an unbound legacy entry.
  */
 
 import { realpathSync } from "node:fs";
@@ -31,6 +35,25 @@ import {
   selfCertifyingResolveKey,
   makeTrustedKeysResolveKey,
 } from "./resolve-key.ts";
+
+/** How (whether) a receipt's issuer was established. */
+export type IssuerBinding =
+  | "bound" // key matched a trusted-keys entry bound to this receipt's `iss`
+  | "unbound" // key matched only a legacy string entry (no issuer binding)
+  | "self-certified" // no --trusted-keys; embedded iss_key only
+  | "mismatch" // key is trusted, but only for a different issuer
+  | "untrusted"; // key not in the trusted-keys file
+
+export interface CliOutcome extends AnchorVerifyOutcome {
+  issuer_binding: IssuerBinding;
+}
+
+interface TrustedEntries {
+  /** key -> set of issuers it is bound to. */
+  bound: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Legacy bare-fingerprint entries (accepted, never yield exit 0). */
+  legacy: ReadonlySet<string>;
+}
 
 export interface CliResult {
   exitCode: number;
@@ -57,13 +80,16 @@ Usage:
 
 Options:
   --json                  Emit machine-readable JSON instead of human lines.
-  --trusted-keys <file>   JSON array of ed25519:<base64url> issuer fingerprints.
-                          Receipts signed by any other key fail verification.
-                          Omit for self-certifying mode (embedded iss_key).
+  --trusted-keys <file>   JSON array of { "key": "ed25519:<base64url>", "iss": "<issuer>" }
+                          entries binding a key to an issuer. Receipts signed by
+                          any other key, or claiming another iss, fail. A bare
+                          fingerprint string is accepted but unbound (exit 3).
+                          Omit for self-certifying mode (embedded iss_key, exit 3).
   -h, --help              Show this help.
 
 Each file is a single receipt envelope or a JSON array of envelopes.
-Exit: 0 all valid · 1 any invalid · 2 usage/IO error.`;
+Exit: 0 all valid + issuer bound · 1 any invalid/untrusted · 2 usage/IO error ·
+      3 all signatures valid but issuer not established (self-certified/unbound).`;
 
 function parseArgs(argv: readonly string[]): ParsedArgs | { error: string } {
   const files: string[] = [];
@@ -98,26 +124,65 @@ function parseReceipts(raw: string): unknown[] {
   return Array.isArray(parsed) ? parsed : [parsed];
 }
 
-function loadTrustedFingerprints(raw: string): ReadonlySet<string> {
+function loadTrustedEntries(raw: string): TrustedEntries {
   const parsed: unknown = JSON.parse(raw);
-  if (!Array.isArray(parsed) || parsed.some((x) => typeof x !== "string")) {
-    throw new Error(
-      "trusted-keys file must be a JSON array of fingerprint strings"
+  const shapeErr = (): Error =>
+    new Error(
+      'trusted-keys file must be a JSON array of fingerprint strings or { "key": "<fingerprint>", "iss": "<issuer>" } objects'
     );
+  if (!Array.isArray(parsed)) throw shapeErr();
+  const bound = new Map<string, Set<string>>();
+  const legacy = new Set<string>();
+  for (const entry of parsed as unknown[]) {
+    if (typeof entry === "string" && entry.length > 0) {
+      legacy.add(entry);
+      continue;
+    }
+    if (typeof entry === "object" && entry !== null && !Array.isArray(entry)) {
+      const { key, iss, ...extra } = entry as Record<string, unknown>;
+      if (
+        typeof key === "string" && key.length > 0 &&
+        typeof iss === "string" && iss.length > 0 &&
+        Object.keys(extra).length === 0
+      ) {
+        const set = bound.get(key) ?? new Set<string>();
+        set.add(iss);
+        bound.set(key, set);
+        continue;
+      }
+    }
+    throw shapeErr();
   }
-  return new Set(parsed as string[]);
+  return { bound, legacy };
+}
+
+function readStr(envelope: unknown, field: "iss" | "iss_key"): string | null {
+  if (typeof envelope !== "object" || envelope === null) return null;
+  const v = (envelope as Record<string, unknown>)[field];
+  return typeof v === "string" && v.length > 0 ? v : null;
+}
+
+function classifyTrusted(t: TrustedEntries, receipt: unknown): IssuerBinding {
+  const key = readStr(receipt, "iss_key");
+  if (key === null) return "untrusted";
+  const issuers = t.bound.get(key);
+  const iss = readStr(receipt, "iss");
+  if (issuers !== undefined && iss !== null && issuers.has(iss)) return "bound";
+  if (t.legacy.has(key)) return "unbound";
+  if (issuers !== undefined) return "mismatch";
+  return "untrusted";
 }
 
 interface FileReport {
   file: string;
-  outcomes: AnchorVerifyOutcome[];
+  outcomes: CliOutcome[];
 }
 
 function humanLine(
   file: string,
   index: number,
   total: number,
-  o: AnchorVerifyOutcome
+  o: CliOutcome
 ): string {
   const mark = o.ok ? "PASS" : "FAIL";
   const label = total > 1 ? `${file}[${index}]` : file;
@@ -126,7 +191,7 @@ function humanLine(
   const reason = o.ok
     ? ""
     : `  reason=${o.result?.reason ?? o.reason ?? "unknown"}`;
-  return `${mark}  ${label}  ${fam}  ${ct}${reason}`;
+  return `${mark}  ${label}  ${fam}  ${ct}${reason}  issuer=${o.issuer_binding}`;
 }
 
 export async function runCli(
@@ -172,10 +237,10 @@ export async function runCli(
 
   // Build the issuer-key resolver (self-certifying or allowlist).
   let resolveKey: FamilyVerifyOptions["resolveKey"];
+  let trusted: TrustedEntries | null = null;
   if (parsed.trustedKeysFile !== null) {
-    let trusted: ReadonlySet<string>;
     try {
-      trusted = loadTrustedFingerprints(
+      trusted = loadTrustedEntries(
         await deps.readFile(parsed.trustedKeysFile)
       );
     } catch (err) {
@@ -187,7 +252,11 @@ export async function runCli(
         }: ${errMsg(err)}\n`,
       };
     }
-    resolveKey = makeTrustedKeysResolveKey(trusted);
+    // Resolve any listed key (bound or legacy); the per-receipt issuer check
+    // happens in classifyTrusted below.
+    resolveKey = makeTrustedKeysResolveKey(
+      new Set([...trusted.bound.keys(), ...trusted.legacy])
+    );
   } else {
     resolveKey = selfCertifyingResolveKey;
   }
@@ -205,19 +274,42 @@ export async function runCli(
         stderr: `error: cannot read ${file}: ${errMsg(err)}\n`,
       };
     }
-    const outcomes: AnchorVerifyOutcome[] = [];
+    // `[]` would make every all-receipts check below vacuously true and exit 0
+    // having verified nothing; a script gating on exit 0 would accept it.
+    if (receipts.length === 0) {
+      return {
+        exitCode: 2,
+        stdout: "",
+        stderr: `error: ${file} contains no receipts\n`,
+      };
+    }
+    const outcomes: CliOutcome[] = [];
     for (const receipt of receipts) {
-      outcomes.push(await verifyAnchor(receipt, opts));
+      const binding: IssuerBinding =
+        trusted === null ? "self-certified" : classifyTrusted(trusted, receipt);
+      const outcome = await verifyAnchor(receipt, {
+        ...opts,
+        // A key trusted only for a different issuer must not verify.
+        resolveKey:
+          binding === "mismatch" ? () => null : opts.resolveKey,
+      });
+      outcomes.push({ ...outcome, issuer_binding: binding });
     }
     reports.push({ file, outcomes });
   }
 
   const allOk = reports.every((r) => r.outcomes.every((o) => o.ok));
-  const exitCode = allOk ? 0 : 1;
+  const allBound = reports.every((r) =>
+    r.outcomes.every((o) => o.issuer_binding === "bound")
+  );
+  // 1 = something failed; 3 = all signatures hold but an issuer is not
+  // established (self-certified / unbound); 0 only when every key is bound.
+  const exitCode = !allOk ? 1 : allBound ? 0 : 3;
 
   if (parsed.json) {
     const payload = {
       ok: allOk,
+      issuer_established: allOk && allBound,
       mode:
         parsed.trustedKeysFile !== null ? "trusted-keys" : "self-certifying",
       files: reports,
@@ -232,7 +324,7 @@ export async function runCli(
   const lines: string[] = [];
   if (parsed.trustedKeysFile === null) {
     lines.push(
-      "mode: self-certifying (embedded iss_key — proves signature, NOT issuer identity)"
+      "mode: self-certifying (embedded iss_key — proves signature, NOT issuer identity; valid receipts exit 3)"
     );
   } else {
     lines.push(`mode: trusted-keys (${parsed.trustedKeysFile})`);
