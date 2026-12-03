@@ -377,3 +377,12 @@ test("appendLeaf grows root correctly: auditPath of original leaf still verifies
     );
   }
 });
+
+test("verifiers: tree sizes beyond 2^31 do not wrap (no int32 bitwise truncation)", () => {
+  // Single-leaf subtree at the far right of a 2^32 + 1 tree: index 2^32, path = [root of first 2^32].
+  const left = hashLeaf(Buffer.from("L"));
+  const leaf = hashLeaf(Buffer.from("R"));
+  const root = hashNode(left, leaf);
+  assert.ok(verifyInclusionProof(leaf, 2 ** 32, 2 ** 32 + 1, [left], root));
+  assert.equal(verifyInclusionProof(leaf, 2 ** 32, 2 ** 32 + 1, [], root), false);
+});
