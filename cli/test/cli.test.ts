@@ -131,6 +131,28 @@ test("verify: --trusted-keys rejects an unlisted issuer", async () => {
   assert.equal(r.exitCode, 1);
 });
 
+test("verify: empty receipt array -> exit 2, never a vacuous pass", async () => {
+  const receipt = await mintAsrReceipt();
+  const deps = {
+    readFile: fakeReadFile({
+      "empty.json": "[]",
+      "r.json": JSON.stringify(receipt),
+      "keys.json": JSON.stringify([{ key: receipt.iss_key, iss: receipt.iss }]),
+    }),
+  };
+  for (const argv of [
+    ["verify", "empty.json"],
+    ["verify", "empty.json", "--json"],
+    ["verify", "empty.json", "--trusted-keys", "keys.json"],
+    // A good bound receipt next to an empty file must not pass either.
+    ["verify", "r.json", "empty.json", "--trusted-keys", "keys.json"],
+  ]) {
+    const r = await runCli(argv, deps);
+    assert.equal(r.exitCode, 2, argv.join(" "));
+    assert.match(r.stderr, /contains no receipts/);
+  }
+});
+
 test("verify: missing file -> exit 2", async () => {
   const deps = { readFile: fakeReadFile({}) };
   const r = await runCli(["verify", "nope.json"], deps);

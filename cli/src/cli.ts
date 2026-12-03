@@ -274,6 +274,15 @@ export async function runCli(
         stderr: `error: cannot read ${file}: ${errMsg(err)}\n`,
       };
     }
+    // `[]` would make every all-receipts check below vacuously true and exit 0
+    // having verified nothing; a script gating on exit 0 would accept it.
+    if (receipts.length === 0) {
+      return {
+        exitCode: 2,
+        stdout: "",
+        stderr: `error: ${file} contains no receipts\n`,
+      };
+    }
     const outcomes: CliOutcome[] = [];
     for (const receipt of receipts) {
       const binding: IssuerBinding =
