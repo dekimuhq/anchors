@@ -137,6 +137,12 @@ function verifyParsedTsa(
     return { verified: false, reason: "tsa_imprint_mismatch", listed: false, policy_oid: policyOid };
   }
 
+  // Real TSA tokens embed 1–4 certs. The cap bounds the path search below
+  // (each candidate link costs a signature check) on an unsigned, attacker-
+  // supplied set.
+  if (parsed.signerInfo.certChainDer.length > MAX_EMBEDDED_CERTS) {
+    return { verified: false, reason: "tsa_malformed", listed: false, policy_oid: policyOid };
+  }
   const certChain = parsed.signerInfo.certChainDer.map((d) => new X509Certificate(Buffer.from(d)));
   if (certChain.length === 0) {
     return { verified: false, reason: "tsa_unrecognised_anchor", listed: false, policy_oid: policyOid };
@@ -199,8 +205,10 @@ function verifyParsedTsa(
   // an unparseable date (NaN) fails closed.
   const gen = new Date(parsed.tstInfo.genTime);
   for (const cert of built.path) {
-    const from = new Date(cert.validFrom).getTime();
-    const to = new Date(cert.validTo).getTime();
+    // The Date getters, not `new Date(cert.validFrom)`: the string form loses
+    // GeneralizedTime years 0000–0099 (0030 parses as 2030).
+    const from = cert.validFromDate.getTime();
+    const to = cert.validToDate.getTime();
     if (!(from <= gen.getTime() && gen.getTime() <= to)) {
       return {
         verified: false,
@@ -239,6 +247,8 @@ function verifyParsedTsa(
 
 /** Longest path accepted, signer included. Real TSA paths are 2–3 certs. */
 const MAX_PATH_LENGTH = 8;
+/** Most certs a token may embed (see the cap in verifyParsedTsa). */
+const MAX_EMBEDDED_CERTS = 16;
 
 function certFingerprint(cert: X509Certificate): string {
   return "sha256:" + createHash("sha256").update(cert.raw).digest("hex");
@@ -254,6 +264,13 @@ function certFingerprint(cert: X509Certificate): string {
  * the issuer's key AND the issuer is a CA (basicConstraints CA:TRUE) or is
  * itself a pinned anchor. The path ends at the first cert whose DER hash is
  * pinned. Returns null when no such path exists.
+ *
+ * Breadth-first over a pool deduplicated by DER hash, with one visited set
+ * for the whole search: each cert is expanded at most once, so the work is
+ * bounded by pool² link checks. (A depth-first walk over every simple path was
+ * exponential: ten same-name CA certs that all "issue" each other took 35 s.)
+ * BFS returns the shortest path; if that one fails a later check (validity),
+ * a longer valid one is not searched for. That fails closed.
  */
 function buildPathToAnchor(
   signer: X509Certificate,
@@ -264,34 +281,40 @@ function buildPathToAnchor(
     const fp = certFingerprint(cert);
     return anchors.find((a) => a.cert_sha256_der === fp);
   };
-  const anchorCerts: X509Certificate[] = [];
+  const pool = new Map<string, X509Certificate>();
   for (const a of anchors) {
     try {
       const c = new X509Certificate(a.cert_pem);
+      const fp = certFingerprint(c);
       // A catalog entry whose PEM does not match its own pin is not an anchor.
-      if (certFingerprint(c) === a.cert_sha256_der) anchorCerts.push(c);
+      if (fp === a.cert_sha256_der && !pool.has(fp)) pool.set(fp, c);
     } catch {
       // unparseable catalog PEM: skip, it can still match by embedded hash
     }
   }
-  const pool = [...anchorCerts, ...embedded];
+  for (const c of embedded) {
+    const fp = certFingerprint(c);
+    if (!pool.has(fp)) pool.set(fp, c);
+  }
 
-  const walk = (path: X509Certificate[]): { path: X509Certificate[]; anchor: TrustAnchor } | null => {
+  const visited = new Set<string>([certFingerprint(signer)]);
+  const queue: X509Certificate[][] = [[signer]];
+  for (let head = 0; head < queue.length; head++) {
+    const path = queue[head]!;
     const cur = path[path.length - 1]!;
     const anchor = anchorFor(cur);
     if (anchor !== undefined) return { path, anchor };
-    if (path.length >= MAX_PATH_LENGTH) return null;
-    for (const issuer of pool) {
-      if (path.some((p) => p.raw.equals(issuer.raw))) continue; // no cycles
+    if (path.length >= MAX_PATH_LENGTH) continue;
+    for (const [fp, issuer] of pool) {
+      if (visited.has(fp)) continue;
       if (!issuer.ca && anchorFor(issuer) === undefined) continue;
       if (!cur.checkIssued(issuer)) continue;
       if (!cur.verify(issuer.publicKey)) continue;
-      const found = walk([...path, issuer]);
-      if (found !== null) return found;
+      visited.add(fp);
+      queue.push([...path, issuer]);
     }
-    return null;
-  };
-  return walk([signer]);
+  }
+  return null;
 }
 
 const OID_EXT_KEY_USAGE = "2.5.29.37";

@@ -329,6 +329,23 @@ describe("verifyTsa — certificate path from the CMS signer to the anchor", () 
     assert.equal(verifyForged("ok-with-root.tsr", anchors).reason, "tsa_unrecognised_anchor");
   });
 
+  it("fails fast on a set of mutually-issuing same-name CAs (path-search DoS)", () => {
+    // Ten self-signed CA certs sharing one key and name: every one "issues"
+    // every other. A depth-first walk over all simple paths took ~35 s here.
+    const t0 = performance.now();
+    const r = verifyForged("ca-loop.tsr");
+    const ms = performance.now() - t0;
+    assert.equal(r.verified, false);
+    assert.equal(r.reason, "tsa_unrecognised_anchor");
+    assert.ok(ms < 1000, `path search took ${ms.toFixed(0)} ms`);
+  });
+
+  it("rejects a token embedding more certificates than the cap", () => {
+    const r = verifyForged("too-many-certs.tsr");
+    assert.equal(r.verified, false);
+    assert.equal(r.reason, "tsa_malformed");
+  });
+
   it("does not depend on the order of the embedded certificate set (FreeTSA root first)", () => {
     const { copy, parsed: p } = parseFixtureCopy();
     const [leafDer, rootDer] = p.signerInfo.certChainDer.map((d) => Buffer.from(d));

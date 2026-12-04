@@ -21,6 +21,10 @@
 #   ess-swapped.tsr       ok-with-root.tsr with the signer cert replaced by a second cert
 #                         for the same key, same issuer + serial (so sid still matches),
 #                         different subject: the ESS signingCertificate names the original
+#   ca-loop.tsr           path-search DoS (adversarial review of the fix): leaf under 10
+#                         self-signed same-name CA certs sharing one key, so every CA
+#                         "issues" every other one; no anchor. Must fail fast.
+#   too-many-certs.tsr    ok leaf + 17 copies of the test root embedded (over the cap of 16)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -207,5 +211,32 @@ if (off < 0) throw new Error("signer cert not found");
 db.copy(buf, off);
 fs.writeFileSync(dst, buf);
 EOF
+
+# ── Path-search DoS: 10 mutually-issuing same-name CAs, no anchor ────────────
+cat > loop.cnf <<'EOF2'
+[req]
+distinguished_name=dn
+x509_extensions=v3
+prompt=no
+[dn]
+CN=Loop CA
+[v3]
+basicConstraints=critical,CA:TRUE
+keyUsage=critical,keyCertSign
+EOF2
+ec_key loopca.key
+ec_key looptsa.key
+: > loop-cas.pem
+for i in $(seq 1 10); do
+  openssl req -x509 -new -config loop.cnf -key loopca.key -set_serial $((1000 + i)) -days 3650 -out loopca$i.pem 2>/dev/null
+  cat loopca$i.pem >> loop-cas.pem
+done
+leaf looptsa looptsa.key "$EKU_OK" loopca1.pem loopca.key 77 "Loop TSA"
+reply looptsa.pem looptsa.key "$OUT/ca-loop.tsr" loop-cas.pem
+
+# ── Over the embedded-cert cap ────────────────────────────────────────────────
+: > many.pem
+for i in $(seq 1 17); do cat root.pem >> many.pem; done
+reply ok.pem ok.key "$OUT/too-many-certs.tsr" many.pem
 
 ls -l "$OUT"
