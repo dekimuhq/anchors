@@ -33,7 +33,16 @@ export async function verifyStatusListCredentialSignature(
   if (c.proof.verificationMethod !== rootKey.kid) return false;
 
   const { proof: _proof, ...unsigned } = c;
-  const canonical = canonicalize(unsigned);
+  // canonicalize refuses members it cannot represent (an own `__proto__`,
+  // NFC-colliding keys; GHSA-7fmr-ffc2-3x9c). That is a failed verification,
+  // never a throw: callers restore their rollback high-water mark only on a
+  // `false` return, so a throw here let a junk list erase it.
+  let canonical: string;
+  try {
+    canonical = canonicalize(unsigned);
+  } catch {
+    return false;
+  }
 
   let sigBytes: Uint8Array;
   try {
