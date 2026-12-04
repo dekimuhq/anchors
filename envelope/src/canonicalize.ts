@@ -15,6 +15,8 @@
  *  - strings UTF-8, NFC-normalised
  *  - rejects NaN, Infinity, undefined, functions, symbols, bigint
  *  - rejects circular references
+ *  - rejects an own `__proto__` key and keys that collide after NFC (both
+ *    used to drop a member silently; GHSA-7fmr-ffc2-3x9c)
  *  - drops object members whose value is undefined? — no: throws, per spec
  */
 
@@ -50,12 +52,25 @@ function sortValue(value: unknown, seen: WeakSet<object>): unknown {
     const obj = value as Record<string, unknown>;
     const keys = Object.keys(obj).sort();
     const out: Record<string, unknown> = {};
+    const nfcKeys = new Set<string>();
     for (const k of keys) {
       const v = obj[k];
       if (v === undefined) {
         throw new Error(`canonicalize: undefined value at key "${k}"`);
       }
-      out[k.normalize("NFC")] = sortValue(v, seen);
+      // GHSA-7fmr-ffc2-3x9c: these two shapes used to vanish from the output (the
+      // `__proto__` setter; a later NFC twin overwriting an earlier one), so a
+      // signature did not cover them. Refuse; never serialize them, so no
+      // previously valid output changes bytes.
+      if (k === "__proto__") {
+        throw new Error('canonicalize: reserved key "__proto__" not supported');
+      }
+      const nk = k.normalize("NFC");
+      if (nfcKeys.has(nk)) {
+        throw new Error(`canonicalize: keys collide after NFC normalization ("${nk}")`);
+      }
+      nfcKeys.add(nk);
+      out[nk] = sortValue(v, seen);
     }
     seen.delete(value);
     return out;

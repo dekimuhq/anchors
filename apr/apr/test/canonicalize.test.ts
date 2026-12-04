@@ -71,3 +71,13 @@ test("emits numbers as JSON.stringify (round-trippable shortest form)", () => {
   assert.equal(canonicalize(1e21), "1e+21");
   assert.equal(canonicalize(-0), "0");
 });
+
+// GHSA-7fmr-ffc2-3x9c — members that used to vanish are refused, never dropped.
+test("canonicalize: refuses an own __proto__ key at any depth", () => {
+  assert.throws(() => canonicalize(JSON.parse('{"a":1,"__proto__":{"x":1}}')), /__proto__/);
+  assert.throws(() => canonicalize(JSON.parse('{"a":[{"__proto__":null}]}')), /__proto__/);
+});
+
+test("canonicalize: refuses keys that collide after NFC", () => {
+  assert.throws(() => canonicalize({ "Å": 1, "Å": 2 }), /NFC/);
+});
