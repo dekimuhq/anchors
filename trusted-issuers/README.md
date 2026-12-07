@@ -2,7 +2,7 @@
 
 Signed allowlist + hash-chain governance for the Anchored Receipts protocol family.
 
-> **Status:** 1.0.x. `BOOTSTRAP_PUBLISHER_KEY` is the production key pinned at the Phase B6 genesis (2026-07-17), shipped since 1.0.0. A rotation of that key is a MAJOR version bump.
+> **Status:** 2.0.x. `BOOTSTRAP_PUBLISHER_KEY` is the second production publisher key, pinned in 2.0.0 (2026-12-07); the first (1.0.x) is retired. See [`ROTATIONS.md`](./ROTATIONS.md). A rotation of that key is a MAJOR version bump.
 
 ## What this is
 
@@ -41,11 +41,11 @@ export { issuerPqcRequirement, satisfiesIssuerPqc, makeVerifyIssuerPqc } from ".
 
 See [`SECURITY.md`](./SECURITY.md) for the per-package security policy and bootstrap key handling rules. Full governance table — including trust decisions, publisher key rotation, and allowlist approval flow — is in master plan §2.5 (internal design record, not published).
 
-Rotation cadence: 1 year / 90-day overlap window / MAJOR version bump per rotation. Any change to `BOOTSTRAP_PUBLISHER_KEY` requires a published rotation decision doc and a coordinated 90-day migration window.
+Rotation cadence: 1 year / 90-day overlap window / MAJOR version bump per rotation. Any change to `BOOTSTRAP_PUBLISHER_KEY` requires a published rotation entry in [`ROTATIONS.md`](./ROTATIONS.md) and, where the old key is still available, a coordinated 90-day migration window.
 
 ## Versioning
 
-1.0.x, semver. A change to `BOOTSTRAP_PUBLISHER_KEY` is a MAJOR bump, because verifiers on older versions cannot trust a list signed by the new key; pin the version you have reviewed.
+2.0.x, semver. A change to `BOOTSTRAP_PUBLISHER_KEY` is a MAJOR bump, because verifiers on older versions cannot trust a list signed by the new key; pin the version you have reviewed.
 
 ## License
 
