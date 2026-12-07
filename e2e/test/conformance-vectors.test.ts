@@ -10,6 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { createHash } from "node:crypto";
 
 import {
   verifyEnvelopeSignature,
@@ -17,11 +18,13 @@ import {
   checkIatMs,
   checkPredicate,
   base64UrlDecode,
+  computeFieldRoot,
+  canonicalize,
 } from "@dekimuhq/anchors-envelope";
-import type { Envelope } from "@dekimuhq/anchors-envelope";
+import type { Envelope, FamilyVerifyOptions } from "@dekimuhq/anchors-envelope";
 import { verifyReceipt as verifyApr } from "@dekimuhq/apr";
 import { verifyReceipt as verifyAcr } from "@dekimuhq/acr";
-import { verifyReceipt as verifyArr } from "@dekimuhq/arr";
+import { verifyAnchor } from "../../cli/src/dispatch.ts";
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -55,20 +58,19 @@ function derFromRawPublicKey(b64url: string): Uint8Array {
   return new Uint8Array(Buffer.concat([SPKI_ED25519_PREFIX, Buffer.from(raw)]));
 }
 
-/** Map claim_type to the family verifier's verifyReceipt function. */
-const APR_CLAIM_TYPES = new Set(["ar.provenance.v1"]);
-const ACR_CLAIM_TYPES = new Set(["ar.consent.v1", "ar.modification.v1", "ar.withdrawal.v1"]);
-const ARR_CLAIM_TYPES = new Set([
-  "ar.erasure.v1", "ar.expiry.v1", "ar.hold.v1",
-  "ar.anonymization.v1", "ar.archive.v1", "ar.batch.v1",
-]);
-
+/** Route through the CLI's dispatcher, so a vector is checked the way a third party checks it. */
 function familyVerifier(claimType: string) {
-  if (APR_CLAIM_TYPES.has(claimType)) return verifyApr;
-  if (ACR_CLAIM_TYPES.has(claimType)) return verifyAcr;
-  if (ARR_CLAIM_TYPES.has(claimType)) return verifyArr;
-  return null;
+  if (!isKnownClaimType(claimType)) return null;
+  return async (receipt: unknown, opts: FamilyVerifyOptions) => {
+    const out = await verifyAnchor(receipt, opts);
+    const reason = out.reason ?? (out.result as { reason?: string } | null)?.reason;
+    return { signature_valid: out.ok, reason };
+  };
 }
+
+// Families whose spec defines `field_root` as one whole-body leaf hash. Checked here
+// so a published vector cannot carry a stale one.
+const WHOLE_BODY_ROOT = /^ar\.(action|compliance|delegation|grounding|guard|quality|redaction|screening|trace)\./;
 
 // ── Valid vector tests ──────────────────────────────────────────────────────
 
@@ -108,6 +110,23 @@ for (const file of VALID_FILES) {
     // 4. predicate check (v1.2).
     const predR = checkPredicate(envelope);
     assert.strictEqual(predR.ok, true, `predicate check must pass for ${file}`);
+
+    if (WHOLE_BODY_ROOT.test(envelope.claim_type)) {
+      const { field_root, ...rest } = envelope.body as Record<string, unknown>;
+      assert.strictEqual(field_root, computeFieldRoot(rest), `field_root of ${file}`);
+    }
+
+    // compliance/v1.md §6: an embedded constituent is bound by its canonical hash.
+    if (envelope.claim_type === "ar.compliance.v1") {
+      type Ref = { embedded?: unknown; contentHash: string };
+      const parts = (envelope.body as { constituents: Record<string, unknown> }).constituents;
+      const embedded = (Object.values(parts).flat() as (Ref | null)[]).filter((r) => r?.embedded);
+      assert.ok(embedded.length > 0, `no embedded constituent in ${file}`);
+      for (const r of embedded as Ref[]) {
+        const hash = createHash("sha256").update(canonicalize(r.embedded), "utf8").digest("hex");
+        assert.strictEqual(r.contentHash, `sha256:${hash}`, `contentHash in ${file}`);
+      }
+    }
 
     // 5. Full family verifier round-trip.
     const verify = familyVerifier(envelope.claim_type);
