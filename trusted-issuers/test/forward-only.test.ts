@@ -211,6 +211,15 @@ describe("persisted floor", () => {
     assert.match(event.storeError!, /does not verify/);
   });
 
+
+  it("reports a stored value that cannot be serialised", async () => {
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    const event = await harness({ highWater: store(cyclic) }).serve(v1);
+    assert.equal(event.outcome, "ok");
+    assert.match(event.storeError!, /does not verify/);
+  });
+
   const down: HighWaterStore = {
     read: async () => {
       throw new Error("down");

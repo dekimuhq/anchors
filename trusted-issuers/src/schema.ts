@@ -53,7 +53,12 @@ export function parseTrustedIssuerList(
 
   // The signature is checked over NFC-normalised text, so another normalisation
   // would verify while the strings read differently.
-  const text = JSON.stringify(o);
+  let text: string;
+  try {
+    text = JSON.stringify(o);
+  } catch {
+    return { ok: false, reason: "doc is not serialisable as JSON" };
+  }
   if (text !== text.normalize("NFC")) {
     return { ok: false, reason: "doc strings must be NFC-normalised" };
   }
