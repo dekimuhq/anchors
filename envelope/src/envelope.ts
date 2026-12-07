@@ -68,6 +68,15 @@ export function preSigCanonical(e: Envelope): string {
 }
 
 /**
+ * The envelope as the signature covers it: `preSigCanonical(e)` parsed back.
+ * Anything that decides on envelope fields after a signature check reads this,
+ * not the received object. Throws where `preSigCanonical` throws.
+ */
+export function signedView(e: Envelope): Envelope {
+  return JSON.parse(preSigCanonical(e)) as Envelope;
+}
+
+/**
  * Return the UTF-8 byte encoding of `preSigCanonical(e)`.
  *
  * This is the exact byte sequence handed to the Ed25519 signer and verifier.

@@ -29,14 +29,13 @@ export function evaluateContract(contract: AnchorContract, pool: VerifiedAnchor[
   }
 
   if (contract.where) {
-    const ctx = buildContext(m.matched);
     const valid = validatePredicate(contract.where as unknown);
     if (!valid.ok) {
       return { ...base, fired: false, reason: "predicate_invalid_ast", detail: `${valid.detail} (path: ${valid.path.join(".") || "<root>"})` };
     }
     let result: unknown;
     try {
-      result = evaluatePredicate(contract.where, ctx);
+      result = evaluatePredicate(contract.where, buildContext(m.matched));
     } catch (err: unknown) {
       const detail = err instanceof JsonLogicDivisionByZero || err instanceof JsonLogicModuloByZero || err instanceof JsonLogicVarPathInvalid
         ? err.message

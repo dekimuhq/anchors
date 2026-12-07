@@ -226,3 +226,44 @@ test("rejectUnknownFields still rejects an unrecognised field", () => {
   const r = rejectUnknownFields(e);
   assert.strictEqual(r, "unknown_field:surprise");
 });
+
+// ── checkPredicate — signed-out fields are not readable (GHSA-gj9j) ──────────
+
+test("checkPredicate: a tsa attached after signing cannot satisfy a predicate", () => {
+  const pred: JsonLogicAst = { "!==": [{ var: "tsa" }, null] };
+  const attached = envelope({ predicate: pred, tsa: { anything: true } as never });
+  const r = checkPredicate(attached);
+  assert.strictEqual(r.ok, false);
+});
+
+test("checkPredicate: swapping any signed-out field does not change the verdict", () => {
+  const pred: JsonLogicAst = {
+    and: [
+      { "===": [{ var: "anchor" }, null] },
+      { "===": [{ var: "sig" }, null] },
+      { "===": [{ var: "countersig" }, null] },
+      { "===": [{ var: "tsa" }, null] },
+      { "===": [{ var: "incl" }, null] },
+      { "===": [{ var: "sig2" }, null] },
+    ],
+  };
+  const base = envelope({ predicate: pred });
+  const swapped = {
+    ...base,
+    anchor: null,
+    sig: "BBBB",
+    countersig: "CCCC",
+    tsa: { x: 1 },
+    incl: { leaf_index: 7 },
+    sig2: "DDDD",
+  } as unknown as Envelope;
+  assert.strictEqual(checkPredicate(base).ok, true);
+  assert.strictEqual(checkPredicate(swapped).ok, true);
+});
+
+test("checkPredicate: a non-NFC literal still matches the same non-NFC field", () => {
+  const nfd = "e\u0301";
+  const pred: JsonLogicAst = { "===": [{ var: "body.purpose" }, nfd] };
+  const r = checkPredicate(envelope({ predicate: pred, body: { purpose: nfd } }));
+  assert.strictEqual(r.ok, true);
+});

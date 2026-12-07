@@ -71,6 +71,7 @@ export type {
 export {
   canonicalizeEnvelope,
   preSigCanonical,
+  signedView,
   signEnvelope,
   signEnvelopeSig2,
   verifyEnvelopeSignature,

@@ -10,6 +10,7 @@ import {
   JsonLogicDivisionByZero,
   JsonLogicModuloByZero,
   JsonLogicVarPathInvalid,
+  signedView,
 } from "@dekimuhq/anchors-envelope";
 import type { JsonLogicAst, Envelope } from "@dekimuhq/anchors-envelope";
 import type { Precondition, VerifiedAnchor, MatchResult, RefusalReason } from "./types.ts";
@@ -41,14 +42,14 @@ export const ACCEPTABLE_STATUS_STATES: ReadonlySet<string> = new Set([
 ]);
 
 /** Validate then evaluate `where` against `ctx`; map results/errors to MatchResult. */
-function checkWhere(where: JsonLogicAst, ctx: unknown): MatchResult {
+function checkWhere(where: JsonLogicAst, envelope: Envelope): MatchResult {
   const v = validatePredicate(where as unknown);
   if (!v.ok) {
     return { ok: false, reason: "predicate_invalid_ast", detail: `${v.detail} (path: ${v.path.join(".") || "<root>"})` };
   }
   let result: unknown;
   try {
-    result = evaluatePredicate(where, ctx);
+    result = evaluatePredicate(where, signedView(envelope) as unknown);
   } catch (err: unknown) {
     if (err instanceof JsonLogicDivisionByZero || err instanceof JsonLogicModuloByZero || err instanceof JsonLogicVarPathInvalid) {
       return { ok: false, reason: "predicate_eval_error", detail: err.message };
@@ -112,7 +113,7 @@ export function matchPrecondition(pre: Precondition, anchor: VerifiedAnchor): Ma
 
   // 6. Field constraints — evaluated against the single matched envelope.
   if (pre.where) {
-    return checkWhere(pre.where, envelope as unknown);
+    return checkWhere(pre.where, envelope);
   }
 
   return { ok: true };
