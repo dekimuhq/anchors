@@ -72,11 +72,17 @@ function familyVerifier(claimType: string) {
 
 // ── Valid vector tests ──────────────────────────────────────────────────────
 
-const VALID_FILES = [
-  "valid/apr-provenance-v1.json",
-  "valid/acr-consent-v1.json",
-  "valid/arr-erasure-v1.json",
-];
+// Every vector the spec ships is loaded, so a new one cannot be silently skipped.
+function vectorFiles(dir: "valid" | "invalid"): string[] {
+  const files = fs
+    .readdirSync(path.join(CONFORMANCE_ROOT, dir))
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => `${dir}/${f}`);
+  assert.ok(files.length > 0, `no ${dir} conformance vectors found`);
+  return files;
+}
+
+const VALID_FILES = vectorFiles("valid");
 
 for (const file of VALID_FILES) {
   test(`conformance valid: ${file}`, async () => {
@@ -114,6 +120,7 @@ for (const file of VALID_FILES) {
       true,
       `Family verifier must return signature_valid=true for ${file}, got reason=${(result as { reason?: string }).reason}`,
     );
+    assert.strictEqual(v.expected_result.signature, "valid");
     assert.strictEqual(
       v.expected_result.claim_type,
       envelope.claim_type,
@@ -123,6 +130,33 @@ for (const file of VALID_FILES) {
 }
 
 // ── Invalid vector tests ────────────────────────────────────────────────────
+
+// The spec's error category → the reasons the reference may answer with. A new
+// category fails here until it is mapped, so no vector passes for a wrong reason.
+const REASONS: Record<string, readonly string[]> = {
+  sig_invalid: ["signature_invalid"],
+  claim_type_unknown: ["schema_invalid:claim_type", "wrong_protocol"],
+  iat_ms_mismatch: ["iat_ms_mismatch"],
+  predicate_operator_not_allowed: ["predicate_operator_not_allowed"],
+};
+
+for (const file of vectorFiles("invalid")) {
+  test(`conformance invalid is rejected: ${file}`, async () => {
+    const v = loadVector<InvalidVector>(file);
+    const derKey = derFromRawPublicKey(v.issuer_public_key);
+    const claimType = v.receipt.claim_type as string;
+    // An unregistered claim_type has no family; any verifier must refuse it.
+    const verify = familyVerifier(claimType) ?? (isKnownClaimType(claimType) ? null : verifyApr);
+    assert.ok(verify, `No family verifier wired for ${claimType}`);
+    const result = await verify(v.receipt, { resolveKey: () => derKey });
+    assert.strictEqual(result.signature_valid, false, `${file} must be rejected`);
+    const reason = (result as { reason?: string }).reason ?? "";
+    assert.ok(
+      REASONS[v.expected_error]?.includes(reason),
+      `${file}: expected_error "${v.expected_error}" but reason "${reason}"`,
+    );
+  });
+}
 
 test("conformance invalid: sig-invalid.json", async () => {
   const v = loadVector<InvalidVector>("invalid/sig-invalid.json");
