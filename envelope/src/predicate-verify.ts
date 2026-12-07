@@ -19,7 +19,7 @@
  */
 
 import type { Envelope } from "./envelope-types.ts";
-import { signedView } from "./envelope.ts";
+import { preSigCanonical } from "./envelope.ts";
 import { validate as validateAst } from "./jsonlogic-validate.ts";
 import {
   evaluate as evaluatePredicate,
@@ -81,7 +81,7 @@ export function checkIatMs(e: Envelope): PredicateCheckResult {
  *   3. Evaluation against the canonicalised envelope context (Phase B).
  *      Must produce strict `true`.
  *
- * The "canonicalised envelope context" used at evaluation is `signedView(e)`:
+ * The "canonicalised envelope context" used at evaluation is `preSigCanonical(e)` parsed:
  * the signed-out fields read as `null` (`anchor`, `sig`, `countersig`, `tsa`)
  * or are absent (`incl`, `sig2`). Issuers MUST mint such that the predicate
  * evaluates to `true` against that view (spec §7 issuer rule 5).
@@ -116,7 +116,7 @@ export function checkPredicate(e: Envelope): PredicateCheckResult {
   try {
     // Evaluate what was signed, never the received object: `anchor`, `sig`,
     // `countersig`, `tsa`, `incl` and `sig2` can change after signing.
-    const signed = signedView(e);
+    const signed = JSON.parse(preSigCanonical(e)) as Envelope;
     result = evaluatePredicate(signed.predicate as JsonLogicAst, signed as unknown);
   } catch (err: unknown) {
     if (err instanceof JsonLogicDivisionByZero) {

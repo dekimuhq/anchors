@@ -10,7 +10,8 @@ import {
   JsonLogicDivisionByZero,
   JsonLogicModuloByZero,
   JsonLogicVarPathInvalid,
-  signedView,
+  preSigCanonical,
+  canonicalize,
 } from "@dekimuhq/anchors-envelope";
 import type { JsonLogicAst, Envelope } from "@dekimuhq/anchors-envelope";
 import type { Precondition, VerifiedAnchor, MatchResult, RefusalReason } from "./types.ts";
@@ -42,14 +43,15 @@ export const ACCEPTABLE_STATUS_STATES: ReadonlySet<string> = new Set([
 ]);
 
 /** Validate then evaluate `where` against `ctx`; map results/errors to MatchResult. */
-function checkWhere(where: JsonLogicAst, envelope: Envelope): MatchResult {
+function checkWhere(where: JsonLogicAst, signed: Envelope): MatchResult {
   const v = validatePredicate(where as unknown);
   if (!v.ok) {
     return { ok: false, reason: "predicate_invalid_ast", detail: `${v.detail} (path: ${v.path.join(".") || "<root>"})` };
   }
   let result: unknown;
   try {
-    result = evaluatePredicate(where, signedView(envelope) as unknown);
+    // Same normalisation on both sides: the signed view holds NFC strings.
+    result = evaluatePredicate(JSON.parse(canonicalize(where)) as JsonLogicAst, signed as unknown);
   } catch (err: unknown) {
     if (err instanceof JsonLogicDivisionByZero || err instanceof JsonLogicModuloByZero || err instanceof JsonLogicVarPathInvalid) {
       return { ok: false, reason: "predicate_eval_error", detail: err.message };
@@ -63,7 +65,7 @@ function checkWhere(where: JsonLogicAst, envelope: Envelope): MatchResult {
 }
 
 export function matchPrecondition(pre: Precondition, anchor: VerifiedAnchor): MatchResult {
-  const { envelope, verdict } = anchor;
+  const { verdict } = anchor;
 
   // 1. Trust gate — always first.
   if (verdict.signature_valid !== true) {
@@ -82,18 +84,27 @@ export function matchPrecondition(pre: Precondition, anchor: VerifiedAnchor): Ma
     };
   }
 
+  // Everything below reads what the signature covers, never the received object.
+  let envelope: Envelope;
+  try {
+    envelope = JSON.parse(preSigCanonical(anchor.envelope)) as Envelope;
+  } catch {
+    return { ok: false, reason: "anchor_signature_invalid", detail: "envelope cannot be canonicalised" };
+  }
+  const nfc = (s: string) => s.normalize("NFC");
+
   // 2. Discriminator.
   if (envelope.claim_type !== pre.claimType) {
     return { ok: false, reason: "precondition_unmatched", detail: `claim_type ${envelope.claim_type} != ${pre.claimType}` };
   }
 
   // 3. Issuer allowlist (when provided + non-empty).
-  if (pre.issuers && pre.issuers.length > 0 && !pre.issuers.includes(envelope.iss)) {
+  if (pre.issuers && pre.issuers.length > 0 && !pre.issuers.map(nfc).includes(envelope.iss)) {
     return { ok: false, reason: "precondition_unmatched", detail: `issuer ${envelope.iss} not allowed` };
   }
 
   // 4. Subject.
-  if (pre.subjectEquals !== undefined && envelope.subject !== pre.subjectEquals) {
+  if (pre.subjectEquals !== undefined && envelope.subject !== nfc(pre.subjectEquals)) {
     return { ok: false, reason: "precondition_unmatched", detail: `subject ${envelope.subject} != ${pre.subjectEquals}` };
   }
 

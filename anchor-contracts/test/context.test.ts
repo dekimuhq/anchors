@@ -30,3 +30,14 @@ test("the context exposes only what each signature covers (GHSA-gj9j)", () => {
   assert.equal(seen.sig, null);
   assert.equal("incl" in seen, false);
 });
+
+test("a non-NFC literal in a precondition still matches the same string", async () => {
+  const { matchPrecondition } = await import("../src/match.ts");
+  const nfd = "e\u0301";
+  const envelope = makeEnvelope({ claim_type: "ar.transfer.v1", subject: nfd });
+  const r = matchPrecondition(
+    { claimType: "ar.transfer.v1", subjectEquals: nfd, where: { "===": [{ var: "subject" }, nfd] } } as never,
+    { envelope, verdict: { signature_valid: true } } as never,
+  );
+  assert.deepEqual(r, { ok: true });
+});

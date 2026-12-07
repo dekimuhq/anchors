@@ -267,3 +267,10 @@ test("checkPredicate: a non-NFC literal still matches the same non-NFC field", (
   const r = checkPredicate(envelope({ predicate: pred, body: { purpose: nfd } }));
   assert.strictEqual(r.ok, true);
 });
+
+test("checkPredicate: re-encoding a signed string (NFC/NFD) does not change the verdict", () => {
+  const pred: JsonLogicAst = { in: ["Jose", { var: "body.name" }] };
+  const nfc = checkPredicate(envelope({ predicate: pred, body: { name: "Jos\u00e9" } }));
+  const nfd = checkPredicate(envelope({ predicate: pred, body: { name: "Jose\u0301" } }));
+  assert.deepStrictEqual(nfd, nfc);
+});

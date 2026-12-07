@@ -5,6 +5,7 @@
 import {
   validatePredicate,
   evaluatePredicate,
+  canonicalize,
   JsonLogicDivisionByZero,
   JsonLogicModuloByZero,
   JsonLogicVarPathInvalid,
@@ -35,7 +36,7 @@ export function evaluateContract(contract: AnchorContract, pool: VerifiedAnchor[
     }
     let result: unknown;
     try {
-      result = evaluatePredicate(contract.where, buildContext(m.matched));
+      result = evaluatePredicate(JSON.parse(canonicalize(contract.where)), buildContext(m.matched));
     } catch (err: unknown) {
       const detail = err instanceof JsonLogicDivisionByZero || err instanceof JsonLogicModuloByZero || err instanceof JsonLogicVarPathInvalid
         ? err.message
