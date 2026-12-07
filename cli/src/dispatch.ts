@@ -3,11 +3,11 @@
  *
  * Every shipped family is a `FamilyManifest` (via `defineFamily()`) exposing a
  * uniform `verifyReceipt(receipt, opts) => Promise<FamilyVerifyResult>` plus a
- * self-declared `meta.claim_types` set. This module collects all 14 manifests,
+ * self-declared `meta.claim_types` set. This module collects all 22 manifests,
  * builds a `claim_type → manifest` index from their own declarations (no second
  * list to drift), and routes an unknown receipt to the owning family.
  *
- * Adding the 15th family = one import + one `ALL_FAMILIES` entry; the index and
+ * Adding a family = one import + one `ALL_FAMILIES` entry; the index and
  * `supportedClaimTypes()` follow automatically.
  *
  * Pure dispatch — no I/O. Key resolution, trust, and network resolvers are the
@@ -35,8 +35,16 @@ import {
   atr,
   apur,
 } from "@dekimuhq/anchors";
+import { actionFamily } from "@dekimuhq/action";
+import { qualityFamily } from "@dekimuhq/quality";
+import { guardFamily } from "@dekimuhq/guard";
+import { groundingFamily } from "@dekimuhq/grounding";
+import { traceFamily } from "@dekimuhq/trace";
+import { redactionFamily } from "@dekimuhq/redaction";
+import { complianceFamily } from "@dekimuhq/compliance";
+import { screeningFamily, verifyReceipt as verifyScreening } from "@dekimuhq/screening";
 
-/** The 14 shipped family manifests, in REGISTRY order. */
+/** The 22 shipped family manifests, in REGISTRY order. */
 export const ALL_FAMILIES: readonly FamilyManifest[] = [
   apr.aprFamily,
   acr.acrFamily,
@@ -52,6 +60,16 @@ export const ALL_FAMILIES: readonly FamilyManifest[] = [
   aer.aerFamily,
   atr.atrFamily,
   apur.apurFamily,
+  actionFamily,
+  qualityFamily,
+  guardFamily,
+  groundingFamily,
+  traceFamily,
+  redactionFamily,
+  complianceFamily,
+  // Screening's kind, prev and policy-binding rules are enforced by the package
+  // wrapper, not the manifest.
+  { ...screeningFamily, verifyReceipt: verifyScreening as FamilyManifest["verifyReceipt"] },
 ];
 
 /** `claim_type → owning manifest`, built from each manifest's own declaration. */

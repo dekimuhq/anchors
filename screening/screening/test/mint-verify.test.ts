@@ -51,7 +51,8 @@ test("policy hash changes with version and threshold", () => {
 
 test("the receipt never contains the name", async () => {
   const { receipt } = await mint();
-  assert.ok(!JSON.stringify(receipt).toLowerCase().includes("acme"));
+  // The whole name, not "acme": the random id and signature can spell four letters.
+  assert.doesNotMatch(JSON.stringify(receipt), /acme[\s_-]*trading/i);
 });
 test("reveal opens the commitment; trimmed name is what is committed", async () => {
   const { receipt, reveal } = await mint();
