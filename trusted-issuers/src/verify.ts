@@ -4,10 +4,10 @@
  * Algorithm (Phase B master plan §2.1 + Phase B1 plan):
  *   1. Defensive structural re-check (caller may have bypassed `fetchTrustedIssuers`).
  *   2. Validity window: `now` ∈ [issued_at, valid_until].
- *   3. Resolve publisher SPKI — bootstrap wins when its `publisher_key`
- *      matches the doc; otherwise resolver fallback; otherwise classify the
- *      failure (`publisher_key_mismatch` | `bootstrap_required_but_absent` |
- *      `resolver_failed`).
+ *   3. Publisher key. With `bootstrap` pins, the doc's `publisher_key` MUST be
+ *      one of them; the resolver is never consulted. Without pins, the resolver
+ *      is called only for the DID the caller named in `publisher`. The doc never
+ *      chooses whom to trust.
  *   4. Verify Ed25519 signature over JCS-canonical doc-with-sig-null.
  */
 
@@ -20,10 +20,18 @@ import {
 import { parseTrustedIssuerList } from "./schema.ts";
 import type { TrustedIssuerListV1 } from "./types.ts";
 
+export interface PublisherPin {
+  publisher_key: string;
+  spki_der: Uint8Array;
+}
+
 export interface VerifyTrustedIssuersListOptions {
   doc: TrustedIssuerListV1;
   resolver?: (iss: string, iss_key: string) => Promise<Uint8Array>;
-  bootstrap?: { publisher_key: string; spki_der: Uint8Array };
+  /** Pinned publisher key, or several for a rotation overlap. */
+  bootstrap?: PublisherPin | readonly PublisherPin[];
+  /** Without `bootstrap`: the only publisher DID the resolver may be asked about. */
+  publisher?: string;
   now?: () => Date;
 }
 
@@ -103,28 +111,32 @@ export async function verifyTrustedIssuersList(
     };
   }
 
-  // Step 3 — Resolve publisher SPKI.
+  // Step 3 — Publisher key.
+  const pins: PublisherPin[] = opts.bootstrap === undefined ? [] : [opts.bootstrap].flat();
   let spki: Uint8Array;
-  if (opts.bootstrap && opts.bootstrap.publisher_key === doc.publisher_key) {
-    spki = opts.bootstrap.spki_der;
-  } else if (opts.bootstrap && opts.bootstrap.publisher_key !== doc.publisher_key) {
-    if (!opts.resolver) {
+  if (pins.length > 0) {
+    const pin = pins.find((p) => p.publisher_key === doc.publisher_key);
+    if (!pin) {
       return {
         ok: false,
         outcome: "publisher_key_mismatch",
-        reason: `bootstrap publisher_key=${opts.bootstrap.publisher_key} does not match doc publisher_key=${doc.publisher_key} and no resolver supplied`,
+        reason: `doc publisher_key=${doc.publisher_key} is not a pinned publisher key`,
       };
     }
-    try {
-      spki = await opts.resolver(doc.publisher, doc.publisher_key);
-    } catch (err) {
-      return {
-        ok: false,
-        outcome: "publisher_key_mismatch",
-        reason: `bootstrap publisher_key=${opts.bootstrap.publisher_key} does not match doc publisher_key=${doc.publisher_key}; resolver fallback failed: ${stringifyErr(err)}`,
-      };
-    }
-  } else if (opts.resolver) {
+    spki = pin.spki_der;
+  } else if (!opts.resolver || opts.publisher === undefined) {
+    return {
+      ok: false,
+      outcome: "bootstrap_required_but_absent",
+      reason: "need a bootstrap pin, or a resolver together with the expected publisher DID",
+    };
+  } else if (doc.publisher !== opts.publisher) {
+    return {
+      ok: false,
+      outcome: "publisher_key_mismatch",
+      reason: `doc publisher=${doc.publisher} is not the expected publisher=${opts.publisher}`,
+    };
+  } else {
     try {
       spki = await opts.resolver(doc.publisher, doc.publisher_key);
     } catch (err) {
@@ -134,12 +146,6 @@ export async function verifyTrustedIssuersList(
         reason: `resolver threw: ${stringifyErr(err)}`,
       };
     }
-  } else {
-    return {
-      ok: false,
-      outcome: "bootstrap_required_but_absent",
-      reason: "no bootstrap pin and no resolver supplied",
-    };
   }
 
   // Decode the list signature once (shared across algorithms).

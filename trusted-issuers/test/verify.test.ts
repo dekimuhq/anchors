@@ -27,6 +27,7 @@ describe("verifyTrustedIssuersList — happy paths", () => {
     const { doc, spki_der } = makeSignedDoc();
     const res = await verifyTrustedIssuersList({
       doc,
+      publisher: "did:web:dekimu.com",
       resolver: async () => spki_der,
       now: IN_WINDOW,
     });
@@ -67,6 +68,7 @@ describe("verifyTrustedIssuersList — resolver/bootstrap failure paths", () => 
     const { doc } = makeSignedDoc();
     const res = await verifyTrustedIssuersList({
       doc,
+      publisher: "did:web:dekimu.com",
       resolver: async () => {
         throw new Error("did:web doc not found");
       },
@@ -100,7 +102,7 @@ describe("verifyTrustedIssuersList — resolver/bootstrap failure paths", () => 
     if (!res.ok) assert.equal(res.outcome, "publisher_key_mismatch");
   });
 
-  it("bootstrap key mismatch + resolver throws → publisher_key_mismatch", async () => {
+  it("bootstrap key mismatch + resolver supplied → publisher_key_mismatch", async () => {
     const { doc } = makeSignedDoc();
     const wrongKp = generateKeypair("other-kid");
     const res = await verifyTrustedIssuersList({
@@ -220,6 +222,7 @@ describe("verifyTrustedIssuersList — round-trip", () => {
 
     const viaResolver = await verifyTrustedIssuersList({
       doc,
+      publisher: "did:web:dekimu.com",
       resolver: async () => spki_der,
       now: IN_WINDOW,
     });
@@ -277,6 +280,7 @@ describe("verifyTrustedIssuersList — ml-dsa-65 list signature (v1.3 rollout R2
     const { doc, raw_pub } = makeMlDsaSignedDoc();
     const res = await verifyTrustedIssuersList({
       doc,
+      publisher: "did:web:dekimu.com",
       resolver: async () => raw_pub,
       now: IN_WINDOW,
     });
