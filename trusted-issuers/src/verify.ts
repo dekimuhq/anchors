@@ -112,10 +112,10 @@ export async function verifyTrustedIssuersList(
   }
 
   // Step 3 — Publisher key.
-  const pins: PublisherPin[] = opts.bootstrap === undefined ? [] : [opts.bootstrap].flat();
+  // An empty pin list stays pinned mode: it matches nothing.
   let spki: Uint8Array;
-  if (pins.length > 0) {
-    const pin = pins.find((p) => p.publisher_key === doc.publisher_key);
+  if (opts.bootstrap !== undefined) {
+    const pin = [opts.bootstrap].flat().find((p) => p.publisher_key === doc.publisher_key);
     if (!pin) {
       return {
         ok: false,

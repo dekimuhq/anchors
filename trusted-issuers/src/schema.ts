@@ -51,6 +51,18 @@ export function parseTrustedIssuerList(
   }
   const o = raw as Record<string, unknown>;
 
+  // The signature is checked over NFC-normalised text, so another normalisation
+  // would verify while the strings read differently.
+  const text = JSON.stringify(o);
+  if (text !== text.normalize("NFC")) {
+    return { ok: false, reason: "doc strings must be NFC-normalised" };
+  }
+  // `sig` is not covered by the signature but IS part of the chain hash, so it
+  // has exactly one accepted spelling.
+  if (typeof o.sig === "string" && Buffer.from(o.sig, "base64url").toString("base64url") !== o.sig) {
+    return { ok: false, reason: "sig must be canonical base64url" };
+  }
+
   if (o.kind !== KIND) {
     return { ok: false, reason: `kind must be "${KIND}", got ${jsonish(o.kind)}` };
   }

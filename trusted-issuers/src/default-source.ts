@@ -47,6 +47,8 @@ import { verifyTrustedIssuersList, type PublisherPin } from "./verify.ts";
 const DEFAULT_TTL_MS = 5 * 60 * 1000;
 /** Longest version gap walked through `fetchVersion`. */
 const MAX_GAP = 100;
+/** Limit on each caller-supplied call, so one that never settles cannot stop refreshes. */
+const DEFAULT_CALL_TIMEOUT_MS = 5000;
 
 export type RefreshOutcome =
   | "ok"
@@ -70,8 +72,10 @@ export interface RefreshEvent {
   outcome: RefreshOutcome;
   /** The `highWater` store failed, or holds something that does not verify. */
   storeError?: string;
-  /** Accepted across a version gap whose links were not checked (no `fetchVersion`). */
+  /** Accepted across a version gap whose links were not checked. */
   unlinkedGap?: true;
+  /** The list being served is past its `valid_until`, whatever the outcome. */
+  expired?: true;
 }
 
 /**
@@ -95,6 +99,8 @@ export interface MakeDefaultTrustedIssuersSourceOptions {
   highWater?: HighWaterStore;
   /** The published list with this version. Used to check links across a gap. */
   fetchVersion?: (version: number) => Promise<unknown>;
+  /** Limit for `resolver`, `highWater` and `fetchVersion` calls. Default 5 s. */
+  callTimeoutMs?: number;
   fetcher?: (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
   cache?: { ttlMs?: number };
   now?: () => Date;
@@ -113,6 +119,18 @@ export function makeDefaultTrustedIssuersSource(
 ): DefaultTrustedIssuersSource {
   const now = opts.now ?? (() => new Date());
   const ttlMs = opts.cache?.ttlMs ?? DEFAULT_TTL_MS;
+  const pinned = opts.bootstrap !== undefined && [opts.bootstrap].flat().length > 0;
+  if (!pinned && (opts.bootstrap !== undefined || !opts.resolver || opts.publisher === undefined)) {
+    throw new TypeError("makeDefaultTrustedIssuersSource needs a bootstrap pin, or resolver and publisher");
+  }
+
+  function bounded<T>(call: Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("timed out")), opts.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS);
+    });
+    return Promise.race([call, limit]).finally(() => clearTimeout(timer));
+  }
 
   let inner: TrustedIssuersSource | null = null;
   let accepted: TrustedIssuerListV1 | null = null;
@@ -124,7 +142,9 @@ export function makeDefaultTrustedIssuersSource(
   function verify(doc: TrustedIssuerListV1, at: () => Date) {
     return verifyTrustedIssuersList({
       doc,
-      ...(opts.resolver !== undefined && { resolver: opts.resolver }),
+      ...(opts.resolver !== undefined && {
+        resolver: (iss: string, key: string) => bounded(opts.resolver!(iss, key)),
+      }),
       ...(opts.bootstrap !== undefined && { bootstrap: opts.bootstrap }),
       ...(opts.publisher !== undefined && { publisher: opts.publisher }),
       now: at,
@@ -145,7 +165,7 @@ export function makeDefaultTrustedIssuersSource(
     if (!opts.highWater) return { version: 0 };
     let raw: unknown;
     try {
-      raw = await opts.highWater.read();
+      raw = await bounded(opts.highWater.read());
     } catch (err) {
       return { version: 0, unreadable: true, storeError: `read failed: ${err instanceof Error ? err.message : String(err)}` };
     }
@@ -175,15 +195,14 @@ export function makeDefaultTrustedIssuersSource(
       return sha256OfCanonical(doc) === sha256OfCanonical(prev) ? "ok" : "fork";
     }
     const gap = doc.version - prev.version;
-    if (gap > 1 && !opts.fetchVersion) return "unlinked_gap";
-    if (gap > MAX_GAP) return "unlinked";
+    if (gap > 1 && (!opts.fetchVersion || gap > MAX_GAP)) return "unlinked_gap";
     let cur = doc;
     for (let version = doc.version - 1; version >= prev.version; version--) {
       let older: TrustedIssuerListV1 = prev;
       if (version > prev.version) {
         let raw: unknown;
         try {
-          raw = await opts.fetchVersion!(version);
+          raw = await bounded(opts.fetchVersion!(version));
         } catch {
           return "unlinked";
         }
@@ -223,7 +242,7 @@ export function makeDefaultTrustedIssuersSource(
             unlinkedGap = link === "unlinked_gap";
             if (opts.highWater && !store.unreadable && result.doc.version > store.version) {
               try {
-                await opts.highWater.write(result.doc);
+                await bounded(opts.highWater.write(result.doc));
               } catch (err) {
                 storeError = `write failed: ${err instanceof Error ? err.message : String(err)}`;
               }
@@ -255,6 +274,7 @@ export function makeDefaultTrustedIssuersSource(
       outcome,
       ...(storeError !== undefined && { storeError }),
       ...(unlinkedGap && { unlinkedGap: true as const }),
+      ...(accepted !== null && Date.parse(accepted.valid_until) < endMs && { expired: true as const }),
     });
   }
 

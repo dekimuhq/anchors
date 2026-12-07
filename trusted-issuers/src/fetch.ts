@@ -75,9 +75,8 @@ export async function fetchTrustedIssuers(
     }
     throw new TrustedIssuersFetchError("network", `fetch ${opts.url}: ${stringifyErr(err)}`, { cause: err });
   }
-  clearTimeout(timer);
-
   if (res.status !== 200) {
+    clearTimeout(timer);
     throw new TrustedIssuersFetchError("non_200", `fetch ${opts.url}: status ${res.status}`);
   }
 
@@ -85,8 +84,10 @@ export async function fetchTrustedIssuers(
   try {
     text = await res.text();
   } catch (err) {
+    clearTimeout(timer);
     throw new TrustedIssuersFetchError("network", `read body: ${stringifyErr(err)}`, { cause: err });
   }
+  clearTimeout(timer);
 
   // Byte-count cap. `text.length` is UTF-16 units; a UTF-8 byte count would
   // be more precise, but cap is conservative either way — any input above

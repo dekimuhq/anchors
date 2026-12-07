@@ -39,11 +39,12 @@ export { issuerPqcRequirement, satisfiesIssuerPqc, makeVerifyIssuerPqc } from ".
 
 ## What the default source accepts
 
-- **Publisher.** Pass `bootstrap` (one pin, or several during a rotation). A list signed by any other key is refused and the resolver is not called. Without a pin, pass `resolver` and `publisher`: the resolver is asked only about that DID.
+- **Publisher.** Pass `bootstrap` (one pin, or several during a rotation). A list signed by any other key is refused and the resolver is not called. Without a pin, pass `resolver` and `publisher`: the resolver is asked only about that DID. With neither, construction throws.
+- **Encoding.** `sig` must be canonical base64url and every string NFC-normalised.
 - **Forward only.** After a list is accepted, an older one is refused (`rollback`), another document at the same version is refused (`fork`), and the next version must link back by `previous_sha256` (`unlinked`).
-- **Gaps.** Pass `fetchVersion` to check every link across skipped versions. Without it a gap is accepted and `onRefresh` reports `unlinkedGap`.
-- **Restarts.** The floor lives in memory. Pass `highWater` to persist it, in a store only your verifier can write. If the stored value stops verifying, `onRefresh` reports `storeError`; delete it.
-- **Not covered.** A new process without a stored list accepts any list inside its validity window, and an expired accepted list keeps being served (`onRefresh` reports `stale`).
+- **Gaps.** Pass `fetchVersion` to check every link across skipped versions. Without it, or for a gap over 100 versions, the gap is accepted and `onRefresh` reports `unlinkedGap`.
+- **Restarts.** The floor lives in memory. Pass `highWater` to persist it, in a store only your verifier can write. `read` must throw only when the store did not answer (a new process then accepts nothing), and return whatever it holds otherwise. If the stored value stops verifying, `onRefresh` reports `storeError`; delete it.
+- **Not covered.** A new process without a stored list accepts any list inside its validity window, and an expired accepted list keeps being served. `onRefresh` reports `expired` while that is so; refuse on it if you need to fail closed.
 
 ```ts
 const source = makeDefaultTrustedIssuersSource({

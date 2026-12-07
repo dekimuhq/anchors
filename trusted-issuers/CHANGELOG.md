@@ -6,7 +6,7 @@
 
 - Security (GHSA-9hg6-j486-638r). The publisher pin is now enforced: a list signed by an unpinned key is refused and the resolver is not asked about the list's own `publisher`. The default source only moves forward (`rollback`, `fork`, `unlinked`), and can persist its floor with `highWater` and check version gaps with `fetchVersion`. `bootstrap` also accepts a list of pins.
 
-  Behaviour change: without `bootstrap` you must now pass `publisher` (the expected DID) with `resolver`.
+  Behaviour change: without `bootstrap` you must now pass `publisher` (the expected DID) with `resolver`, otherwise `makeDefaultTrustedIssuersSource` throws. A list whose `sig` is not canonical base64url, or whose strings are not NFC, is refused.
 
 ## 2.0.0
 

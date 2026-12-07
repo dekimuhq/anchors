@@ -110,9 +110,15 @@ describe("publisher pin", () => {
     assert.equal(asked, false);
   });
 
-  it("without a pin or an expected publisher, accepts nothing", async () => {
-    const h = harness({ resolver: async () => stranger.spki_der }, { pinned: false });
-    assert.equal((await h.serve(stranger.doc)).outcome, "bootstrap_required_but_absent");
+  it("without a pin or an expected publisher, refuses to start", () => {
+    assert.throws(() => harness({ resolver: async () => stranger.spki_der }, { pinned: false }), TypeError);
+  });
+
+  it("treats an empty pin list as misconfiguration, not as unpinned", () => {
+    assert.throws(
+      () => harness({ bootstrap: [], publisher: "did:web:dekimu.com", resolver: async () => stranger.spki_der }, { pinned: false }),
+      TypeError,
+    );
   });
 
   it("accepts any key of a pin list", async () => {
@@ -246,5 +252,62 @@ describe("persisted floor", () => {
     const event = await h.serve(v1);
     assert.equal(event.outcome, "ok");
     assert.match(event.storeError!, /write failed/);
+  });
+});
+
+describe("one spelling per list", () => {
+  it("refuses a re-spelled signature, so the real list still lands", async () => {
+    const h = harness();
+    await h.serve(v1);
+    for (const sig of [`${v2.sig} `, `${v2.sig}==`, v2.sig.slice(0, -1) + (v2.sig.endsWith("A") ? "B" : "A")]) {
+      assert.notEqual((await h.serve({ ...v2, sig })).outcome, "ok");
+    }
+    assert.equal((await h.serve(v2)).outcome, "ok");
+    assert.equal((await h.serve(v3)).outcome, "ok");
+  });
+
+  it("refuses a string that only matches the signed one after normalisation", async () => {
+    const signed = list(1, null, { issuers: [defaultIssuerRecord({ iss: "did:web:K.example" })] });
+    const swapped = JSON.parse(JSON.stringify(signed).replace("did:web:K", "did:web:\u212A"));
+    assert.equal((await harness().serve(swapped)).outcome, "schema_invalid");
+  });
+});
+
+describe("calls that never answer", () => {
+  const never = new Promise<never>(() => {});
+
+  it("gives up on a hung store and recovers on the next refresh", async () => {
+    let hung = true;
+    const h = harness({ callTimeoutMs: 20, highWater: { read: async () => (hung ? never : null), write: async () => {} } });
+    assert.equal((await h.serve(v1)).outcome, "store_unavailable");
+    hung = false;
+    assert.equal((await h.serve(v1)).outcome, "ok");
+  });
+
+  it("gives up on a hung write and a hung fetchVersion", async () => {
+    const h = harness({
+      callTimeoutMs: 20,
+      highWater: { read: async () => null, write: () => never },
+      fetchVersion: () => never,
+    });
+    assert.match((await h.serve(v1)).storeError!, /write failed: timed out/);
+    assert.equal((await h.serve(v4)).outcome, "unlinked");
+  });
+});
+
+describe("what the caller is told", () => {
+  it("flags an expired list being served, whatever the outcome", async () => {
+    const expired = list(2, v1, { issued_at: "2026-03-01T00:00:00Z", valid_until: "2026-03-31T00:00:00Z" });
+    const event = await harness({ highWater: store(expired) }).serve(v1);
+    assert.equal(event.outcome, "rollback");
+    assert.equal(event.expired, true);
+  });
+
+  it("accepts a gap longer than the walk limit and says so", async () => {
+    const h = harness({ fetchVersion: async () => null });
+    await h.serve(v1);
+    const event = await h.serve(list(200, null));
+    assert.equal(event.outcome, "ok");
+    assert.equal(event.unlinkedGap, true);
   });
 });
