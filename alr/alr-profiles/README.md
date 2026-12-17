@@ -3,7 +3,6 @@
 Regulation profile validators for **ALR (Anchored Lineage Receipts) v1**.
 
 - **Licence:** Apache 2.0.
-- **Version:** 0.4.2
 - **Status:** Shipped — published. All 5 profiles live.
 - **Spec:** https://github.com/dekimuhq/anchors-spec/tree/main/alr.
 - **Pairs with:** [`@dekimuhq/alr`](../alr) — the consolidated family package: verify side at the root export, mint side at its `./issue` subpath.

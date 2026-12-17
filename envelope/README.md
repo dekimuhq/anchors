@@ -2,7 +2,7 @@
 
 Shared receipt envelope for the [Anchored Receipts](https://github.com/dekimuhq) protocol family.
 
-**Version:** 0.5.1 (v=2 envelope — published)
+**Version:** see [`package.json`](package.json) or npm. Implements the v=2 envelope, including the shipped v1.2 amendment.
 
 ## Purpose
 
@@ -12,14 +12,14 @@ JSON Logic policy opt-in. Member packages supply only their member-specific `bod
 
 ## Consumers
 
-All three shipped members consume this package:
+Every shipped family package consumes this package (22 families, all shipped — see [`../meta/REGISTRY.md`](../meta/REGISTRY.md) and [`../meta/FAMILY-CONSISTENCY.md`](../meta/FAMILY-CONSISTENCY.md)). The first four, as examples:
 
 - `@dekimuhq/apr` (verify `.` + issuer-kit `./issue`)
 - `@dekimuhq/acr` (verify `.` + issuer-kit `./issue`) + `@dekimuhq/acr-profiles`
 - `@dekimuhq/arr` (verify `.` + issuer-kit `./issue`) + `@dekimuhq/arr-profiles`
 - `@dekimuhq/alr` (verify `.` + issuer-kit `./issue`) + `@dekimuhq/alr-profiles`
 
-Pending members (specced, not yet impl): ATR, APuR, AER, AAR, ADR, ANR, ASR, ABR, AIR.
+The full package list is in the [root README](../README.md#packages).
 
 ## Envelope versions
 
@@ -28,12 +28,15 @@ Pending members (specced, not yet impl): ATR, APuR, AER, AAR, ADR, ANR, ASR, ABR
 
 Verifiers auto-dispatch on the `v` field. Callers do not need to specify a version.
 
-## v1.2 amendment (draft, gated on v1.1 hardening)
+## v1.2 amendment (shipped)
 
 Adds 4 envelope fields: `kind`, `cause`, `predicate`, `iat_ms`. Field count 18 → 22.
 `cause` enum additive: `breach` / `review_cycle` / `material_change` (D-anchors-7).
-`JSON_LOGIC_ALLOWLIST_V1_2` export.
-Gate: v1.1 ≥1w soak (waived pre-public-launch).
+`JSON_LOGIC_ALLOWLIST_V1_2` export. Spec: [`spec/v1.2.md`](spec/v1.2.md); per-member `kind` adoption in [`../meta/REGISTRY.md`](../meta/REGISTRY.md).
+
+## v1.3 `sig_alg` amendment (draft)
+
+The signature-algorithm discriminator (`sig_alg`, with an experimental ML-DSA-65 path) is a **draft** amendment and is not part of a published envelope version; expect it to change.
 
 ## Canonical envelope shape
 

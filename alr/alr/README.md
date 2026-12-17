@@ -3,7 +3,6 @@
 Reference verifier for **ALR (Anchored Lineage Receipts) v1**. Stateless. Edge-runtime compatible. Verifies cryptographic receipts for lineage events — `derived_from`, `forked_from`, `superseded_by`, and `disclosed` — including DAG-walk cycle detection and W3C Status List 2021 tombstone propagation.
 
 - **Licence:** Apache 2.0.
-- **Version:** 0.5.0
 - **Status:** Shipped — published; v=2 envelope default; defineFamily factory pattern.
 - **Spec:** https://github.com/dekimuhq/anchors-spec/tree/main/alr.
 - **Pairs with:** this package's own `./issue` subpath (`@dekimuhq/alr/issue`, the consolidated issuer-kit) for the mint side and [`@dekimuhq/alr-profiles`](../alr-profiles) for regulator-fit validators.
