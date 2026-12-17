@@ -2,7 +2,7 @@
 
 Meta-package for the Anchored Receipts protocol family. One install, surgical subpath imports, namespaced index.
 
-**Version:** 0.8.8 (covers all 8 shipped families + envelope + resolver).
+**Version:** see [`package.json`](package.json) or npm. Covers 14 of the 22 families, plus the envelope and resolver.
 
 ## Install
 
@@ -12,8 +12,10 @@ npm install @dekimuhq/anchors
 
 Requires Node ≥24.6. Published under the `@dekimuhq` npm scope.
 
-Pulls in all 8 shipped family triples (APR, ACR, ARR, ALR, ANR, ASR, ABR, AIR),
-`@dekimuhq/anchors-envelope`, and `@dekimuhq/did-web-resolver`.
+Pulls in 14 of the 22 families (APR, ACR, ARR, ALR, ANR, ASR, ABR, AIR, ATokR, ADR, AAR, APuR, AER, ATR),
+`@dekimuhq/anchors-envelope`, and `@dekimuhq/did-web-resolver`. The other 8
+(action, quality, guard, grounding, trace, redaction, compliance, screening)
+are published as their own packages and are not re-exported here.
 
 ## Usage
 
