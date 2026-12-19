@@ -32,6 +32,7 @@ export {
   type VerifyTrustedIssuersListOptions,
   type VerifyTrustedIssuersListResult,
   type VerifyOutcomeError,
+  type PublisherPin,
 } from "./verify.ts";
 
 export { TrustedIssuersSourceFromList } from "./source.ts";
@@ -50,4 +51,5 @@ export {
   type DefaultTrustedIssuersSource,
   type RefreshEvent,
   type RefreshOutcome,
+  type HighWaterStore,
 } from "./default-source.ts";

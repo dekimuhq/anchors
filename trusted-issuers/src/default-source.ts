@@ -14,6 +14,16 @@
  *     > ttlMs` on a subsequent `lookup()`, kicks off a background refresh and
  *     serves the previous (stale-but-verified) result immediately. Background
  *     refresh failures keep serving the last good list.
+ *   - The list only moves forward. A fetched list replaces the accepted one
+ *     only if its version is not lower (`rollback`), an equal version is the
+ *     same document (`fork`), and a higher one links back by `previous_sha256`
+ *     (`unlinked`). A gap of more than one version is checked through
+ *     `fetchVersion`; without it the gap is accepted and reported as
+ *     `unlinkedGap`.
+ *   - The accepted list is held in memory, so a new process starts with no
+ *     floor unless `highWater` persists it. With a `highWater` store that
+ *     cannot be read and nothing in memory, nothing is accepted
+ *     (`store_unavailable`).
  *   - `valid_until` past: refresh attempt fires; `onRefresh` receives
  *     `outcome: "stale"`. Records are still served — caller decides fail-closed
  *     policy (master plan §2.4 + Q1).
@@ -27,11 +37,18 @@ import type {
   TrustedIssuerRecord,
   TrustedIssuersSource,
 } from "@dekimuhq/did-web-resolver";
+import { sha256OfCanonical } from "./chain.ts";
 import { fetchTrustedIssuers, TrustedIssuersFetchError, TrustedIssuersSchemaError } from "./fetch.ts";
+import { parseTrustedIssuerList } from "./schema.ts";
 import { TrustedIssuersSourceFromList } from "./source.ts";
-import { verifyTrustedIssuersList } from "./verify.ts";
+import type { TrustedIssuerListV1 } from "./types.ts";
+import { verifyTrustedIssuersList, type PublisherPin } from "./verify.ts";
 
 const DEFAULT_TTL_MS = 5 * 60 * 1000;
+/** Longest version gap walked through `fetchVersion`. */
+const MAX_GAP = 100;
+/** Limit on each caller-supplied call, so one that never settles cannot stop refreshes. */
+const DEFAULT_CALL_TIMEOUT_MS = 5000;
 
 export type RefreshOutcome =
   | "ok"
@@ -43,18 +60,47 @@ export type RefreshOutcome =
   | "unsupported_publisher_key_alg"
   | "window_invalid"
   | "resolver_failed"
-  | "bootstrap_required_but_absent";
+  | "bootstrap_required_but_absent"
+  | "rollback"
+  | "fork"
+  | "unlinked"
+  | "store_unavailable";
 
 export interface RefreshEvent {
   ok: boolean;
   durationMs: number;
   outcome: RefreshOutcome;
+  /** The `highWater` store failed, or holds something that does not verify. */
+  storeError?: string;
+  /** Accepted across a version gap whose links were not checked. */
+  unlinkedGap?: true;
+  /** The list being served is past its `valid_until`, whatever the outcome. */
+  expired?: true;
+}
+
+/**
+ * Persists the last accepted list so a restart cannot be fed an older one. Only
+ * as strong as the store: whoever can write it can remove the floor.
+ */
+export interface HighWaterStore {
+  /** The stored list, or null. Its signature is checked again before use. */
+  read(): Promise<unknown>;
+  /** Store `doc` only if its version is higher than the stored one, atomically. */
+  write(doc: TrustedIssuerListV1): Promise<void>;
 }
 
 export interface MakeDefaultTrustedIssuersSourceOptions {
   url: string;
-  resolver: (iss: string, iss_key: string) => Promise<Uint8Array>;
-  bootstrap?: { publisher_key: string; spki_der: Uint8Array };
+  /** Used only without `bootstrap`, and only for the `publisher` DID. */
+  resolver?: (iss: string, iss_key: string) => Promise<Uint8Array>;
+  /** Pinned publisher key, or several for a rotation overlap. */
+  bootstrap?: PublisherPin | readonly PublisherPin[];
+  publisher?: string;
+  highWater?: HighWaterStore;
+  /** The published list with this version. Used to check links across a gap. */
+  fetchVersion?: (version: number) => Promise<unknown>;
+  /** Limit for `resolver`, `highWater` and `fetchVersion` calls. Default 5 s. */
+  callTimeoutMs?: number;
   fetcher?: (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
   cache?: { ttlMs?: number };
   now?: () => Date;
@@ -73,36 +119,142 @@ export function makeDefaultTrustedIssuersSource(
 ): DefaultTrustedIssuersSource {
   const now = opts.now ?? (() => new Date());
   const ttlMs = opts.cache?.ttlMs ?? DEFAULT_TTL_MS;
+  const pinned = opts.bootstrap !== undefined && [opts.bootstrap].flat().length > 0;
+  if (!pinned && (opts.bootstrap !== undefined || !opts.resolver || opts.publisher === undefined)) {
+    throw new TypeError("makeDefaultTrustedIssuersSource needs a bootstrap pin, or resolver and publisher");
+  }
+
+  function bounded<T>(call: Promise<T>): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("timed out")), opts.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS);
+    });
+    return Promise.race([call, limit]).finally(() => clearTimeout(timer));
+  }
 
   let inner: TrustedIssuersSource | null = null;
+  let accepted: TrustedIssuerListV1 | null = null;
   let lastRefreshAt: Date | null = null;
   let lastOutcome: RefreshOutcome | null = null;
   let inFlight: Promise<void> | null = null;
   let everTriggered = false;
 
+  function verify(doc: TrustedIssuerListV1, at: () => Date) {
+    return verifyTrustedIssuersList({
+      doc,
+      ...(opts.resolver !== undefined && {
+        resolver: (iss: string, key: string) => bounded(opts.resolver!(iss, key)),
+      }),
+      ...(opts.bootstrap !== undefined && { bootstrap: opts.bootstrap }),
+      ...(opts.publisher !== undefined && { publisher: opts.publisher }),
+      now: at,
+    });
+  }
+
+  function accept(doc: TrustedIssuerListV1): void {
+    accepted = doc;
+    inner = TrustedIssuersSourceFromList(doc);
+  }
+
+  /**
+   * Adopt the stored list if it is newer than what this process holds.
+   * `version` is what the store holds now, so a flushed or lagging store is
+   * written again.
+   */
+  async function readStore(): Promise<{ version: number; unreadable?: true; storeError?: string }> {
+    if (!opts.highWater) return { version: 0 };
+    let raw: unknown;
+    try {
+      raw = await bounded(opts.highWater.read());
+    } catch (err) {
+      return { version: 0, unreadable: true, storeError: `read failed: ${err instanceof Error ? err.message : String(err)}` };
+    }
+    if (raw === null || raw === undefined) return { version: 0 };
+    const parsed = parseTrustedIssuerList(raw);
+    if (parsed.ok) {
+      const { version } = parsed.doc;
+      if (accepted !== null && version <= accepted.version) return { version };
+      // Signature only: an expired list still holds the floor.
+      const checked = await verify(parsed.doc, () => new Date(parsed.doc.issued_at));
+      if (checked.ok) {
+        accept(checked.doc);
+        return { version };
+      }
+    }
+    return { version: 0, storeError: "stored list does not verify" };
+  }
+
+  /** Whether `doc` may replace the accepted list `prev`. */
+  async function successor(
+    doc: TrustedIssuerListV1,
+    prev: TrustedIssuerListV1 | null,
+  ): Promise<"ok" | "unlinked_gap" | "rollback" | "fork" | "unlinked"> {
+    if (prev === null) return "ok";
+    if (doc.version < prev.version) return "rollback";
+    if (doc.version === prev.version) {
+      return sha256OfCanonical(doc) === sha256OfCanonical(prev) ? "ok" : "fork";
+    }
+    const gap = doc.version - prev.version;
+    if (gap > 1 && (!opts.fetchVersion || gap > MAX_GAP)) return "unlinked_gap";
+    let cur = doc;
+    for (let version = doc.version - 1; version >= prev.version; version--) {
+      let older: TrustedIssuerListV1 = prev;
+      if (version > prev.version) {
+        let raw: unknown;
+        try {
+          raw = await bounded(opts.fetchVersion!(version));
+        } catch {
+          return "unlinked";
+        }
+        const parsed = parseTrustedIssuerList(raw);
+        if (!parsed.ok || parsed.doc.version !== version) return "unlinked";
+        older = parsed.doc;
+      }
+      if (cur.previous_sha256?.toLowerCase() !== sha256OfCanonical(older)) return "unlinked";
+      cur = older;
+    }
+    return "ok";
+  }
+
   async function doRefresh(): Promise<void> {
     const startMs = now().getTime();
     let outcome: RefreshOutcome;
     let ok = false;
+    let unlinkedGap = false;
+    let storeError: string | undefined;
     try {
-      const doc = await fetchTrustedIssuers({
-        url: opts.url,
-        ...(opts.fetcher !== undefined && { fetcher: opts.fetcher }),
-      });
-      const result = await verifyTrustedIssuersList({
-        doc,
-        resolver: opts.resolver,
-        ...(opts.bootstrap !== undefined && { bootstrap: opts.bootstrap }),
-        now,
-      });
-      if (result.ok) {
-        inner = TrustedIssuersSourceFromList(result.doc);
-        outcome = "ok";
-        ok = true;
-      } else if (result.outcome === "window_invalid") {
-        outcome = "stale";
+      const store = await readStore();
+      storeError = store.storeError;
+      if (store.unreadable && accepted === null) {
+        outcome = "store_unavailable";
       } else {
-        outcome = result.outcome;
+        const doc = await fetchTrustedIssuers({
+          url: opts.url,
+          ...(opts.fetcher !== undefined && { fetcher: opts.fetcher }),
+        });
+        const result = await verify(doc, now);
+        if (result.ok) {
+          const link = await successor(result.doc, accepted);
+          if (link === "ok" || link === "unlinked_gap") {
+            accept(result.doc);
+            outcome = "ok";
+            ok = true;
+            unlinkedGap = link === "unlinked_gap";
+            if (opts.highWater && !store.unreadable && result.doc.version > store.version) {
+              try {
+                await bounded(opts.highWater.write(result.doc));
+              } catch (err) {
+                storeError = `write failed: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            }
+          } else {
+            outcome = link;
+          }
+        } else if (result.outcome === "window_invalid") {
+          outcome = "stale";
+        } else {
+          outcome = result.outcome;
+        }
       }
     } catch (err) {
       if (err instanceof TrustedIssuersFetchError) {
@@ -116,7 +268,14 @@ export function makeDefaultTrustedIssuersSource(
     const endMs = now().getTime();
     lastRefreshAt = new Date(endMs);
     lastOutcome = outcome;
-    opts.onRefresh?.({ ok, durationMs: endMs - startMs, outcome });
+    opts.onRefresh?.({
+      ok,
+      durationMs: endMs - startMs,
+      outcome,
+      ...(storeError !== undefined && { storeError }),
+      ...(unlinkedGap && { unlinkedGap: true as const }),
+      ...(accepted !== null && Date.parse(accepted.valid_until) < endMs && { expired: true as const }),
+    });
   }
 
   function refresh(): Promise<void> {

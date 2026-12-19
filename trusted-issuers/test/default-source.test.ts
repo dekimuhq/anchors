@@ -9,6 +9,7 @@ import {
   makeDefaultTrustedIssuersSource,
   type RefreshEvent,
 } from "../src/default-source.ts";
+import { sha256OfCanonical } from "../src/chain.ts";
 import {
   makeSignedDoc,
   defaultIssuerRecord,
@@ -84,6 +85,7 @@ describe("makeDefaultTrustedIssuersSource — cold start", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: fixedNow(NOW),
       onRefresh: (e) => events.push(e),
@@ -112,6 +114,7 @@ describe("makeDefaultTrustedIssuersSource — cold start", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(new Uint8Array(44)),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: fixedNow(NOW),
       onRefresh: (e) => events.push(e),
@@ -135,6 +138,7 @@ describe("makeDefaultTrustedIssuersSource — cold start", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(rawToSpkiDer(wrongKp.publicKey)),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(defaultState(doc)),
       now: fixedNow(NOW),
       onRefresh: (e) => events.push(e),
@@ -157,6 +161,7 @@ describe("makeDefaultTrustedIssuersSource — TTL + background refresh", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: clock.now,
       cache: { ttlMs: 60_000 },
@@ -182,7 +187,7 @@ describe("makeDefaultTrustedIssuersSource — TTL + background refresh", () => {
       keypair,
       publisher_key: doc1.publisher_key,
       version: 2,
-      previous_sha256: null, // intentional — TTL test, not a chain test
+      previous_sha256: sha256OfCanonical(doc1),
     });
     const state: CountingFetcherState = {
       calls: 0,
@@ -194,6 +199,7 @@ describe("makeDefaultTrustedIssuersSource — TTL + background refresh", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: clock.now,
       cache: { ttlMs: 60_000 },
@@ -218,6 +224,7 @@ describe("makeDefaultTrustedIssuersSource — TTL + background refresh", () => {
       keypair,
       publisher_key: doc1.publisher_key,
       version: 2,
+      previous_sha256: sha256OfCanonical(doc1),
     });
     const state: CountingFetcherState = {
       calls: 0,
@@ -229,6 +236,7 @@ describe("makeDefaultTrustedIssuersSource — TTL + background refresh", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: clock.now,
       cache: { ttlMs: 60_000 },
@@ -258,6 +266,7 @@ describe("makeDefaultTrustedIssuersSource — TTL + background refresh", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: clock.now,
       cache: { ttlMs: 60_000 },
@@ -287,6 +296,7 @@ describe("makeDefaultTrustedIssuersSource — TTL + background refresh", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: fixedNow(NOW), // 2026-06-01 — past valid_until
       onRefresh: (e) => events.push(e),
@@ -304,6 +314,7 @@ describe("makeDefaultTrustedIssuersSource — lastRefresh + explicit refresh", (
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(new Uint8Array(44)),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(defaultState({})),
       now: fixedNow(NOW),
     });
@@ -317,6 +328,7 @@ describe("makeDefaultTrustedIssuersSource — lastRefresh + explicit refresh", (
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(defaultState(doc)),
       now: fixedNow(NOW),
     });
@@ -337,6 +349,7 @@ describe("makeDefaultTrustedIssuersSource — lastRefresh + explicit refresh", (
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(new Uint8Array(44)),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: fixedNow(NOW),
     });
@@ -355,6 +368,7 @@ describe("makeDefaultTrustedIssuersSource — lastRefresh + explicit refresh", (
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: clock.now,
       cache: { ttlMs: 60_000 },
@@ -386,6 +400,7 @@ describe("makeDefaultTrustedIssuersSource — concurrency + edge cases", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher,
       now: fixedNow(NOW),
     });
@@ -439,6 +454,7 @@ describe("makeDefaultTrustedIssuersSource — concurrency + edge cases", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: clock.now,
       // no cache field — default 5 min
@@ -464,6 +480,7 @@ describe("makeDefaultTrustedIssuersSource — concurrency + edge cases", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: fixedNow(NOW),
       cache: { ttlMs: 0 },
@@ -488,6 +505,7 @@ describe("makeDefaultTrustedIssuersSource — concurrency + edge cases", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(state),
       now: clock.now,
       cache: { ttlMs: 60 * 60 * 1000 }, // 1h
@@ -514,6 +532,7 @@ describe("makeDefaultTrustedIssuersSource — concurrency + edge cases", () => {
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(defaultState(doc)),
       now: fixedNow(NOW),
     });
@@ -547,6 +566,7 @@ describe("makeDefaultTrustedIssuersSource — verifyIssuerKey integration", () =
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: trustedFetcher,
       now: fixedNow(NOW),
     });
@@ -590,6 +610,7 @@ describe("makeDefaultTrustedIssuersSource — verifyIssuerKey integration", () =
     const src = makeDefaultTrustedIssuersSource({
       url: URL,
       resolver: resolverFor(spki_der),
+      publisher: "did:web:dekimu.com",
       fetcher: makeCountingFetcher(defaultState(doc)),
       now: fixedNow(NOW),
     });
