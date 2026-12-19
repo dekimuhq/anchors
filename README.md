@@ -50,8 +50,8 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/arr-profiles` | [`arr/arr-profiles`](arr/arr-profiles) | 0.9.5 |
 | `@dekimuhq/atokr` | [`atokr/atokr`](atokr/atokr) | 0.3.4 |
 | `@dekimuhq/atokr-profiles` | [`atokr/atokr-profiles`](atokr/atokr-profiles) | 0.3.4 |
-| `@dekimuhq/adr` | [`adr/adr`](adr/adr) | 0.5.0 |
-| `@dekimuhq/adr-profiles` | [`adr/adr-profiles`](adr/adr-profiles) | 0.5.0 |
+| `@dekimuhq/adr` | [`adr/adr`](adr/adr) | 0.6.0 |
+| `@dekimuhq/adr-profiles` | [`adr/adr-profiles`](adr/adr-profiles) | 0.6.0 |
 | `@dekimuhq/aar` | [`aar/aar`](aar/aar) | 0.4.5 |
 | `@dekimuhq/aar-profiles` | [`aar/aar-profiles`](aar/aar-profiles) | 0.4.5 |
 | `@dekimuhq/aar-tsl` | [`aar/aar-tsl`](aar/aar-tsl) | 0.3.1 |
@@ -82,8 +82,8 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/did-web-resolver` | [`did-web-resolver`](did-web-resolver) | 0.5.1 |
 | `@dekimuhq/anchors-trusted-issuers` | [`trusted-issuers`](trusted-issuers) | 2.0.0 |
 | `@dekimuhq/anchors-federation` | [`federation`](federation) | 0.1.7 |
-| `@dekimuhq/anchors` | [`meta`](meta) | 0.12.6 |
-| `@dekimuhq/anchors-cli` | [`cli`](cli) | 0.2.0 |
+| `@dekimuhq/anchors` | [`meta`](meta) | 0.12.7 |
+| `@dekimuhq/anchors-cli` | [`cli`](cli) | 0.2.1 |
 
 `anchor-contracts` and `e2e` are private workspaces and are not published. `templates/` holds scaffolds for new family members and sits outside the workspace list.
 

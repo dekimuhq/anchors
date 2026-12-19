@@ -1,3 +1,11 @@
+## 0.12.7
+
+### Patch Changes
+
+- Updated dependencies [c505df0]
+  - @dekimuhq/adr@0.6.0
+  - @dekimuhq/adr-profiles@0.6.0
+
 ## 0.12.6
 
 ### Patch Changes
