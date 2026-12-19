@@ -44,7 +44,8 @@ export type AdrProfile =
   | "gdpr.art28.processor"
   | "gdpr.dsr.authorised-agent"
   | "corporate.officer"
-  | "workspace.department-access";
+  | "workspace.department-access"
+  | "workspace.department-access-review";
 
 // ── Scope (spec §4.2 + §7.3, D13-ADR) ──────────────────────────────────────
 

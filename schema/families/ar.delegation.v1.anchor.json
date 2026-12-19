@@ -16,7 +16,7 @@
   },
   "body": {
     "event": { "type": "enum", "enum_values": ["grant", "revoke", "narrow", "renew", "suspend", "resume"] },
-    "profile": { "type": "enum", "enum_values": ["aiact.art26.deployer", "aiact.art14.oversight", "agentops.scoped-delegation", "gdpr.art28.processor", "gdpr.dsr.authorised-agent", "corporate.officer", "workspace.department-access"] },
+    "profile": { "type": "enum", "enum_values": ["aiact.art26.deployer", "aiact.art14.oversight", "agentops.scoped-delegation", "gdpr.art28.processor", "gdpr.dsr.authorised-agent", "corporate.officer", "workspace.department-access", "workspace.department-access-review"] },
     "agent": {
       "type": "object",
       "fields": {
@@ -55,7 +55,8 @@
     { "id": "gdpr.art28.processor", "regulation": "GDPR Art. 28" },
     { "id": "gdpr.dsr.authorised-agent", "regulation": "GDPR Arts. 12, 15-21" },
     { "id": "corporate.officer", "regulation": "Corporate Governance" },
-    { "id": "workspace.department-access", "regulation": "Workspace access control (not a regulation)" }
+    { "id": "workspace.department-access", "regulation": "Workspace access control (not a regulation)" },
+    { "id": "workspace.department-access-review", "regulation": "Workspace access review record (not a regulation)" }
   ],
   "compose": {
     "chain_predecessor": true

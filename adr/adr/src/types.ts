@@ -29,6 +29,7 @@ export const ADR_PROFILES: readonly AdrProfile[] = [
   "gdpr.dsr.authorised-agent",
   "corporate.officer",
   "workspace.department-access",
+  "workspace.department-access-review",
 ] as const;
 
 // ── State machine (spec §7.1) ───────────────────────────────────────────────

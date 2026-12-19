@@ -28,6 +28,9 @@ import {
   WORKSPACE_DEPARTMENT_ACCESS_PROFILE_ID,
   validateWorkspaceDepartmentAccess,
   validateWorkspaceDepartmentAccessProfile,
+  WORKSPACE_DEPARTMENT_ACCESS_REVIEW_PROFILE_ID,
+  validateWorkspaceDepartmentAccessReview,
+  validateWorkspaceDepartmentAccessReviewProfile,
 } from "../src/index.ts";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -922,4 +925,174 @@ test("workspace.department-access adapter: ok=false with stable first reason", (
   const out = validateWorkspaceDepartmentAccessProfile({} as never, makeDeptGrant({ reason: "nope" }), {});
   assert.equal(out.ok, false);
   assert.equal(out.reason, `${WDA}.reason_invalid`);
+});
+
+// ── workspace.department-access-review ───────────────────────────────────────
+
+const WDR = "workspace.department-access-review";
+
+function makeReview(
+  constraintOverrides?: Record<string, unknown>,
+  overrides?: Record<string, unknown>,
+): AdrBody {
+  const constraints: Record<string, unknown> = {
+    workspace_id: "ws_1",
+    department_key: "legal",
+    reviewer_id: "0b6f3c1e-1111-4222-8333-444455556666",
+    reviewer_role: "admin",
+    kept: 4,
+    removed: 1,
+    total: 5,
+    effective_at: "2026-12-19T10:15:30Z",
+    ...constraintOverrides,
+  };
+  const dk = constraints["department_key"];
+  return {
+    event: "grant",
+    profile: WDR,
+    agent: {
+      agent_id: String(constraints["reviewer_id"]),
+      agent_pubkey: null,
+      agent_descriptor: null,
+    },
+    scope: {
+      actions: ["department-access.review"],
+      resources: [`department:${String(dk)}`],
+      constraints,
+    },
+    delegable: false,
+    expiry: null,
+    rationale_uri: "https://example.com/department-access-review",
+    rationale_hash: "sha256:" + "a".repeat(64),
+    qts_attestation_hash: null,
+    ...overrides,
+  } as AdrBody;
+}
+
+function wdrErrors(c?: Record<string, unknown>, o?: Record<string, unknown>): string[] {
+  return validateWorkspaceDepartmentAccessReview(makeReview(c, o)).errors;
+}
+
+test("workspace.department-access-review: valid review passes", () => {
+  assert.deepEqual(wdrErrors(), []);
+});
+
+test("workspace.department-access-review: all-removed and role variants pass; empty review does not", () => {
+  assert.ok(wdrErrors({ kept: 0, removed: 0, total: 0 }).includes(`${WDR}.total_must_be_positive`));
+  assert.ok(!wdrErrors({ kept: 0, removed: 0, total: 0 }).includes(`${WDR}.counts_inconsistent`));
+  assert.deepEqual(wdrErrors({ kept: 0, removed: 3, total: 3 }), []);
+  assert.deepEqual(wdrErrors({ reviewer_role: "member" }), []);
+  assert.deepEqual(wdrErrors({ reviewer_role: "owner", department_key: "it-security" }), []);
+});
+
+test("workspace.department-access-review: non-grant event is rejected", () => {
+  const out = validateWorkspaceDepartmentAccessReview({
+    event: "revoke",
+    profile: WDR,
+    qts_attestation_hash: null,
+  } as AdrBody);
+  assert.deepEqual(out.errors, [`${WDR}.event_must_be_grant`]);
+});
+
+test("workspace.department-access-review: delegable / expiry / agent shape", () => {
+  assert.ok(wdrErrors({}, { delegable: true }).includes(`${WDR}.delegable_must_be_false`));
+  assert.ok(wdrErrors({}, { expiry: 1893456000 }).includes(`${WDR}.expiry_must_be_null`));
+  const agent = (o: Record<string, unknown>) => ({
+    agent_id: "0b6f3c1e-1111-4222-8333-444455556666",
+    agent_pubkey: null,
+    agent_descriptor: null,
+    ...o,
+  });
+  assert.ok(wdrErrors({}, { agent: agent({ agent_pubkey: "k" }) }).includes(`${WDR}.agent_pubkey_must_be_null`));
+  assert.ok(
+    wdrErrors({}, { agent: agent({ agent_descriptor: { model: "m", model_version: "1", tool_set_hash: "h" } }) }).includes(
+      `${WDR}.agent_descriptor_must_be_null`,
+    ),
+  );
+});
+
+test("workspace.department-access-review: agent id must equal reviewer id", () => {
+  assert.ok(
+    wdrErrors({}, { agent: { agent_id: "someone-else", agent_pubkey: null, agent_descriptor: null } }).includes(
+      `${WDR}.reviewer_id_mismatch`,
+    ),
+  );
+});
+
+test("workspace.department-access-review: ids reject emails, names with spaces and dots", () => {
+  for (const bad of ["a@b.co", "Jane Doe", "jane.doe", "", "-x"]) {
+    assert.ok(wdrErrors({ reviewer_id: bad }).includes(`${WDR}.reviewer_id_invalid`), bad);
+    assert.ok(wdrErrors({ workspace_id: bad }).includes(`${WDR}.workspace_id_invalid`), bad);
+  }
+});
+
+test("workspace.department-access-review: reviewer must be a person", () => {
+  assert.ok(wdrErrors({ reviewer_id: "system" }).includes(`${WDR}.reviewer_must_be_a_person`));
+  assert.ok(wdrErrors({ reviewer_role: "system" }).includes(`${WDR}.reviewer_role_invalid`));
+  assert.ok(wdrErrors({ reviewer_role: "viewer" }).includes(`${WDR}.reviewer_role_invalid`));
+});
+
+test("workspace.department-access-review: department key is an open slug", () => {
+  assert.deepEqual(wdrErrors({ department_key: "a-brand-new-department" }), []);
+  for (const bad of ["Legal", "legal ", "a_b", "-a", "a--b", "x".repeat(65), ""]) {
+    assert.ok(wdrErrors({ department_key: bad }).includes(`${WDR}.department_key_invalid`), bad);
+  }
+});
+
+test("workspace.department-access-review: constraints is a closed key set", () => {
+  assert.ok(wdrErrors({ reviewed_members: ["a"] }).includes(`${WDR}.constraints_unknown_key`));
+  assert.ok(wdrErrors({ reviewer_email: "a@b.co" }).includes(`${WDR}.constraints_unknown_key`));
+  const out = validateWorkspaceDepartmentAccessReview(makeReview({}, { scope: { actions: [], resources: [] } }));
+  assert.ok(out.errors.includes(`${WDR}.constraints_missing`));
+});
+
+test("workspace.department-access-review: counts are non-negative integers that add up", () => {
+  assert.ok(wdrErrors({ kept: 4, removed: 1, total: 6 }).includes(`${WDR}.counts_inconsistent`));
+  assert.ok(wdrErrors({ kept: 3, removed: 1, total: 5 }).includes(`${WDR}.counts_inconsistent`));
+  for (const bad of [-1, 1.5, "4", null, Number.NaN, 100001]) {
+    assert.ok(wdrErrors({ kept: bad }).includes(`${WDR}.kept_invalid`), String(bad));
+    assert.ok(wdrErrors({ removed: bad }).includes(`${WDR}.removed_invalid`), String(bad));
+    assert.ok(wdrErrors({ total: bad }).includes(`${WDR}.total_invalid`), String(bad));
+  }
+  // An invalid count reports itself, not a misleading sum error.
+  assert.ok(!wdrErrors({ kept: -1 }).includes(`${WDR}.counts_inconsistent`));
+});
+
+test("workspace.department-access-review: effective_at must be a real UTC instant", () => {
+  assert.deepEqual(wdrErrors({ effective_at: "2026-12-19T10:15:30.123Z" }), []);
+  for (const bad of ["2026-12-19", "2026-12-19T10:15:30+01:00", "2026-02-30T10:15:30Z", "2026-12-19T24:00:00Z", 1]) {
+    assert.ok(wdrErrors({ effective_at: bad }).includes(`${WDR}.effective_at_invalid`), String(bad));
+  }
+});
+
+test("workspace.department-access-review: actions and resources must restate the constraints", () => {
+  assert.ok(
+    validateWorkspaceDepartmentAccessReview(
+      makeReview({}, { scope: { actions: ["department-access.write"], resources: ["department:legal"], constraints: (makeReview() as unknown as { scope: { constraints: object } }).scope.constraints } }),
+    ).errors.includes(`${WDR}.actions_mismatch`),
+  );
+  assert.ok(
+    validateWorkspaceDepartmentAccessReview(
+      makeReview({}, { scope: { actions: ["department-access.review"], resources: ["department:finance"], constraints: (makeReview() as unknown as { scope: { constraints: object } }).scope.constraints } }),
+    ).errors.includes(`${WDR}.resources_mismatch`),
+  );
+});
+
+test("workspace.department-access-review adapter: ok=true on valid review", () => {
+  const out = validateWorkspaceDepartmentAccessReviewProfile({} as never, makeReview(), {});
+  assert.equal(out.profile_id, WORKSPACE_DEPARTMENT_ACCESS_REVIEW_PROFILE_ID);
+  assert.equal(out.ok, true);
+  assert.equal(out.reason, undefined);
+});
+
+test("workspace.department-access-review adapter: ok=false with stable first reason", () => {
+  const out = validateWorkspaceDepartmentAccessReviewProfile({} as never, makeReview({ reviewer_role: "nope" }), {});
+  assert.equal(out.ok, false);
+  assert.equal(out.reason, `${WDR}.reviewer_role_invalid`);
+});
+
+test("workspace.department-access-review: authorizing_credential is rejected", () => {
+  const cred = { scheme: "x", id: "a@b.co", type: "y" };
+  assert.ok(wdrErrors({}, { authorizing_credential: cred }).includes(`${WDR}.authorizing_credential_not_allowed`));
+  assert.deepEqual(wdrErrors({}, { authorizing_credential: null }), []);
 });

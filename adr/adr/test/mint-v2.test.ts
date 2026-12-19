@@ -308,3 +308,49 @@ test("WDA: workspace.department-access grant mints, registers and verifies", asy
   assert.equal(badEntry?.ok, false);
   assert.equal(badEntry?.reason, "workspace.department-access.level_exceeds_role_ceiling");
 });
+
+// ── WDR: workspace.department-access-review round-trips through the family ───
+
+test("WDR: workspace.department-access-review grant mints, registers and verifies", async () => {
+  const constraints = {
+    workspace_id: "ws_1",
+    department_key: "legal",
+    reviewer_id: "usr_admin_1",
+    reviewer_role: "admin",
+    kept: 4,
+    removed: 1,
+    total: 5,
+    effective_at: "2026-12-19T10:15:30Z",
+  };
+  const mint = (c: Record<string, unknown>) =>
+    mintAdrV2({
+      ...baseCommon,
+      profile: "workspace.department-access-review",
+      signingKey: makeSigningKey(),
+      event: "grant",
+      agent: { agent_id: "usr_admin_1", agent_pubkey: null, agent_descriptor: null },
+      scope: {
+        actions: ["department-access.review"],
+        resources: ["department:legal"],
+        constraints: c,
+      },
+      delegable: false,
+      expiry: null,
+      rationale_uri: "https://app.dekimu.com/docs/department-access",
+      rationale_hash: "sha256:" + "f".repeat(64),
+    });
+
+  assert.ok(ADR_PROFILES.includes("workspace.department-access-review"));
+
+  const opts = { resolveKey: makeResolveKey(), profile: "workspace.department-access-review" };
+  const ok = await adrFamily.verifyReceipt(await mint(constraints), opts);
+  assert.equal(ok.signature_valid, true, ok.reason ?? "ok");
+  const entry = ok.profile_state?.find((p) => p.profile_id === "workspace.department-access-review");
+  assert.equal(entry?.ok, true);
+
+  // Negative control: counts that do not add up are signed fine but fail the profile.
+  const bad = await adrFamily.verifyReceipt(await mint({ ...constraints, total: 9 }), opts);
+  const badEntry = bad.profile_state?.find((p) => p.profile_id === "workspace.department-access-review");
+  assert.equal(badEntry?.ok, false);
+  assert.equal(badEntry?.reason, "workspace.department-access-review.counts_inconsistent");
+});
