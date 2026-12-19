@@ -66,10 +66,23 @@ function sortValue(value: unknown): unknown {
     const obj = value as Record<string, unknown>;
     const keys = Object.keys(obj).sort();
     const out: Record<string, unknown> = {};
+    const nfcKeys = new Set<string>();
     for (const k of keys) {
       const v = obj[k];
       if (v === undefined) throw new Error(`undefined value at "${k}"`);
-      out[k.normalize("NFC")] = sortValue(v);
+      // GHSA-7fmr-ffc2-3x9c: these two shapes used to vanish from the output (the
+      // `__proto__` setter; a later NFC twin overwriting an earlier one), so a
+      // signature did not cover them. Refuse; never serialize them, so no
+      // previously valid output changes bytes.
+      if (k === "__proto__") {
+        throw new Error('canonicalize: reserved key "__proto__" not supported');
+      }
+      const nk = k.normalize("NFC");
+      if (nfcKeys.has(nk)) {
+        throw new Error(`canonicalize: keys collide after NFC normalization ("${nk}")`);
+      }
+      nfcKeys.add(nk);
+      out[nk] = sortValue(v);
     }
     return out;
   }
