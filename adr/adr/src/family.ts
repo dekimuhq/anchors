@@ -42,6 +42,7 @@ import {
   validateGdprDsrAuthorisedAgentProfile,
   validateCorporateOfficerProfile,
   validateWorkspaceDepartmentAccessProfile,
+  validateWorkspaceDepartmentAccessReviewProfile,
 } from "@dekimuhq/adr-profiles";
 import { AdrBodySchema } from "./body-schema.ts";
 import { composeAdr } from "./compose.ts";
@@ -69,7 +70,7 @@ const subjectPresenceCheck: SubjectPresenceCheck = ({ subject }) => {
 /**
  * Frozen ADR family manifest. Chip 4, status_list_slot 8, claim_type
  * `ar.delegation.v1`. Universal must-be-present subject rule (no per-event
- * split). All 7 v1 profiles registered; TSA mandate empty (all OPTIONAL).
+ * split). All 8 v1 profiles registered; TSA mandate empty (all OPTIONAL).
  * Continuity enabled. Compose slot wired (no-op — chain/tree walking is
  * direct in ADR).
  */
@@ -96,6 +97,7 @@ export const adrFamily: FamilyManifest<AdrBody> = defineFamily<AdrBody>({
     "gdpr.dsr.authorised-agent": validateGdprDsrAuthorisedAgentProfile,
     "corporate.officer": validateCorporateOfficerProfile,
     "workspace.department-access": validateWorkspaceDepartmentAccessProfile,
+    "workspace.department-access-review": validateWorkspaceDepartmentAccessReviewProfile,
   },
 
   tsa_mandate: {},

@@ -10,3 +10,4 @@ export * from "./gdpr-art28-processor.ts";
 export * from "./gdpr-dsr-authorised-agent.ts";
 export * from "./corporate-officer.ts";
 export * from "./workspace-department-access.ts";
+export * from "./workspace-department-access-review.ts";
