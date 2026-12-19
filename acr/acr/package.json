@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/acr",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Anchored Consent Receipts (ACR) v1 — verify (default) + issue (./issue) for GDPR Art. 7 / AI Act Art. 14 consent receipts.",
   "license": "Apache-2.0",
   "type": "module",
@@ -51,8 +51,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.27.1",
-    "@dekimuhq/acr-profiles": "^0.7.4"
+    "@dekimuhq/anchors-envelope": "^0.28.0",
+    "@dekimuhq/acr-profiles": "^0.8.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

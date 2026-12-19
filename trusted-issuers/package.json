@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/anchors-trusted-issuers",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Signed allowlist + hash-chain governance for the Anchored Receipts protocol family. Default TrustedIssuersSource implementation backed by ar.trusted_issuers.v1 standalone-attestation. Pure library, zero runtime npm dependencies.",
   "license": "Apache-2.0",
   "type": "module",
@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@dekimuhq/did-web-resolver": "^0.5.1",
-    "@dekimuhq/anchors-envelope": "^0.27.0"
+    "@dekimuhq/anchors-envelope": "^0.28.0"
   },
   "devDependencies": {
     "typescript": "^6.0.3",

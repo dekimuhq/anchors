@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/atr",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Anchored Transfer Receipts (ATR) v1 — verify (default) + issue (./issue) for GDPR Chapter V cross-border data transfer receipts.",
   "license": "Apache-2.0",
   "type": "module",
@@ -51,8 +51,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.27.0",
-    "@dekimuhq/atr-profiles": "^0.3.4"
+    "@dekimuhq/anchors-envelope": "^0.28.0",
+    "@dekimuhq/atr-profiles": "^0.3.5"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

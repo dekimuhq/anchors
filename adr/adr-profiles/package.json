@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/adr-profiles",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Regulation profile validators for ADR v1: aiact.art26.deployer, aiact.art14.oversight, agentops.scoped-delegation, gdpr.art28.processor, gdpr.dsr.authorised-agent, corporate.officer, workspace.department-access, workspace.department-access-review.",
   "license": "Apache-2.0",
   "type": "module",
@@ -45,7 +45,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.27.0"
+    "@dekimuhq/anchors-envelope": "^0.28.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

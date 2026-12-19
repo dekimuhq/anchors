@@ -1,5 +1,14 @@
 # @dekimuhq/screening
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [4bafbec]
+- Updated dependencies [a5e31c6]
+- Updated dependencies [c8ace32]
+  - @dekimuhq/anchors-envelope@0.28.0
+
 ## 0.1.1
 
 ### Patch Changes

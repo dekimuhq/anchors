@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/adr",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Anchored Delegation Receipts (ADR) v1 — verify (default) + issue (./issue) for AI Act / GDPR delegation receipts (6-event state machine, scope subset, sub-delegation tree).",
   "license": "Apache-2.0",
   "type": "module",
@@ -51,8 +51,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.27.0",
-    "@dekimuhq/adr-profiles": "^0.6.0"
+    "@dekimuhq/anchors-envelope": "^0.28.0",
+    "@dekimuhq/adr-profiles": "^0.6.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

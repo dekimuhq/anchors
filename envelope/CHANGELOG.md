@@ -1,5 +1,32 @@
 # Changelog — `@dekimuhq/anchors-envelope`
 
+## 0.28.0
+
+### Minor Changes
+
+- 4bafbec: **Security (GHSA-7fmr-ffc2-3x9c): `canonicalize` refuses object members it used to drop.**
+
+  Two member shapes vanished from the canonical bytes while staying in the parsed object: an own `__proto__` key (as `JSON.parse` creates it), and the second of two keys that are equal after NFC normalization. A signature over the canonical bytes therefore did not cover them, so a `"__proto__": {…}` member, or an NFD twin of a signed NFC key, could be added to a signed body without breaking verification.
+
+  `canonicalize` now throws on both shapes at any depth. Signing such a value fails, and `verifyEnvelopeSignature` returns `false` for an envelope that contains one. Neither shape is ever serialized, so every input that canonicalized before produces the same bytes now; only inputs that silently lost a member change, from "dropped" to "refused". The same fix applies to the APR v=1 copy in `@dekimuhq/apr`.
+
+- a5e31c6: **Security (GHSA-gj9j-8qg5-h6g4): a predicate is evaluated against what the signature covers.**
+
+  `checkPredicate` evaluated the signed `predicate` against the received envelope, not against what was signed. So it could read `anchor`, `tsa`, `incl`, `sig`, `countersig` and `sig2`, which can change after signing, and re-encoding a signed string between Unicode NFC and NFD could change the verdict without breaking the signature. It now evaluates against the parsed pre-signature form: `anchor`, `sig`, `countersig` and `tsa` read as `null`, `incl` and `sig2` are absent, and every string is NFC. A predicate that depended on a signed-out value, or on a non-NFC form, no longer sees it.
+
+- c8ace32: **Security (GHSA-7g2r-pq22-cf34): `verifyTsa` now validates the certificate path from the CMS signer to the pinned anchor.**
+
+  Before this release `verifyTsa` accepted an RFC 3161 token whenever a pinned trust anchor appeared _anywhere_ in the token's embedded certificate set and each adjacent pair of embedded certificates chained. Nothing tied that chain to the CMS signer or required it to end at the anchor, so a token signed by any key, with the pinned root placed at index 0 of the set, verified as `tsa_verified` with a genTime the signer chose. Every caller that relies on `verifyTsa` (directly or through a family verifier's TSA step) should upgrade.
+
+  What `verifyTsa` checks now:
+
+  - The signer is the embedded certificate matching both the SignerInfo `sid` and the signed ESS signing-certificate attribute (v1 or v2). signedAttrs and that attribute are now required, as RFC 3161 §2.4.1 / RFC 5652 §5.3 already demand.
+  - A path is built from that signer, each link verified under its issuer's key, every non-anchor issuer a CA, ending at a pinned anchor. The anchor's catalog certificate can terminate the path, so tokens that omit the root still verify.
+  - The signer certificate carries exactly one extended key usage, `id-kp-timeStamping`, marked critical (RFC 3161 §2.3) → otherwise the new reason `tsa_signer_not_timestamping`.
+  - Every certificate on the path is within its validity period at genTime → otherwise the new reason `tsa_cert_not_valid`.
+
+  `TsaReason` gains `tsa_signer_not_timestamping` and `tsa_cert_not_valid`. `tsa_signature_invalid` stays in the union but is no longer returned: a broken link now means no path, reported as `tsa_unrecognised_anchor`. Tokens from real RFC 3161 TSAs (FreeTSA included) are unaffected. Revocation, name constraints and path-length constraints remain unchecked.
+
 ## 0.27.1
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @dekimuhq/redaction
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [4bafbec]
+- Updated dependencies [a5e31c6]
+- Updated dependencies [c8ace32]
+  - @dekimuhq/anchors-envelope@0.28.0
+  - @dekimuhq/redaction-profiles@0.1.4
+
 ## 0.1.3
 
 ### Patch Changes

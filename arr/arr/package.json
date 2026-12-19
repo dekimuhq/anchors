@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/arr",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Anchored Retention Receipts (ARR) v1 — verify (default) + issue (./issue) for GDPR Art.17 / HIPAA / SOX retention receipts.",
   "license": "Apache-2.0",
   "type": "module",
@@ -51,10 +51,10 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/acr": "^0.8.0",
+    "@dekimuhq/acr": "^0.8.1",
     "@dekimuhq/anchors-disclosure": "*",
-    "@dekimuhq/anchors-envelope": "^0.27.1",
-    "@dekimuhq/arr-profiles": "^0.9.5"
+    "@dekimuhq/anchors-envelope": "^0.28.0",
+    "@dekimuhq/arr-profiles": "^0.10.1"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
