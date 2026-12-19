@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+### Patch Changes
+
+- c23b881: Route every registered claim type. `anchors verify` answered `unknown_claim_type` for
+  action, quality, guard, grounding, trace, redaction, compliance and screening receipts.
+  - @dekimuhq/anchors@0.12.7
+
 ## 0.2.0
 
 ### Minor Changes
