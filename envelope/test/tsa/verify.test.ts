@@ -10,7 +10,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { generateKeyPairSync, sign as cryptoSign } from "node:crypto";
+import { createHash, generateKeyPairSync, sign as cryptoSign, X509Certificate } from "node:crypto";
 import { parseTimeStampResp } from "../../src/tsa/response.ts";
 import { loadTrustAnchors, defaultTrustAnchorPath } from "../../src/tsa/anchors.ts";
 import type { TrustAnchor } from "../../src/tsa/anchors.ts";
@@ -235,5 +235,126 @@ describe("verifyTsa — CMS SignerInfo signature", () => {
       const r = verifyTsa(bad, imprint, opts);
       assert.deepEqual(r, { verified: false, reason: "tsa_malformed", listed: false });
     }
+  });
+});
+
+// ── Certificate path (GHSA-7g2r-pq22-cf34) ──────────────────────────────────
+//
+// Fixtures from fixtures/_forge.sh. Each negative control below verified as
+// `tsa_verified` before the fix (the advisory's reproduction is
+// root-index0.tsr against the real FreeTSA anchor).
+
+const forgedDir = "test/tsa/fixtures/forged";
+const forgedImprint = new Uint8Array(readFileSync(`${forgedDir}/imprint.bin`));
+const testRootPem = readFileSync(`${forgedDir}/test-root.pem`, "utf8");
+const testAnchor: TrustAnchor = {
+  id: "anchors-test-root",
+  name: "Anchors Test TSA Root",
+  eutl_listed: false,
+  cert_pem: testRootPem,
+  cert_sha256_der:
+    "sha256:" + createHash("sha256").update(new X509Certificate(testRootPem).raw).digest("hex"),
+  key_usage: ["timeStamping"],
+  valid_until: "2099-01-01T00:00:00Z",
+};
+
+function verifyForged(name: string, anchorSet: TrustAnchor[] = [testAnchor]) {
+  const bytes = new Uint8Array(readFileSync(`${forgedDir}/${name}`));
+  const p = parseTimeStampResp(bytes);
+  if (!p.granted) throw new Error(`${name}: not granted`);
+  return verifyTsa(bytes, forgedImprint, {
+    anchors: anchorSet,
+    driftToleranceSec: 300,
+    referenceTime: new Date(p.tstInfo.genTime),
+  });
+}
+
+describe("verifyTsa — certificate path from the CMS signer to the anchor", () => {
+  it("rejects the pinned FreeTSA root embedded at index 0 of a chain it did not issue (advisory PoC)", () => {
+    const r = verifyForged("root-index0.tsr", anchors);
+    assert.equal(r.verified, false);
+    assert.equal(r.reason, "tsa_unrecognised_anchor");
+    assert.equal(r.anchorName, undefined);
+  });
+
+  it("verifies a test-CA token with the root embedded (positive control)", () => {
+    const r = verifyForged("ok-with-root.tsr");
+    assert.equal(r.verified, true);
+    assert.equal(r.reason, "tsa_verified");
+    assert.equal(r.anchorName, "Anchors Test TSA Root");
+  });
+
+  it("verifies a token that omits the root, against the pinned catalog cert", () => {
+    const r = verifyForged("ok-leaf-only.tsr");
+    assert.equal(r.verified, true);
+    assert.equal(r.reason, "tsa_verified");
+  });
+
+  it("verifies the cms-built control token (so the EKU rejections below are the EKU alone)", () => {
+    const r = verifyForged("ok-cms.tsr");
+    assert.equal(r.verified, true);
+  });
+
+  it("rejects a signer with no extended key usage", () => {
+    assert.equal(verifyForged("no-eku.tsr").reason, "tsa_signer_not_timestamping");
+  });
+
+  it("rejects a signer whose timeStamping EKU is not critical", () => {
+    assert.equal(verifyForged("eku-not-critical.tsr").reason, "tsa_signer_not_timestamping");
+  });
+
+  it("rejects a signer whose EKU carries a second purpose", () => {
+    assert.equal(verifyForged("eku-extra.tsr").reason, "tsa_signer_not_timestamping");
+  });
+
+  it("rejects a path through an intermediate that is not a CA", () => {
+    const r = verifyForged("nonca-intermediate.tsr");
+    assert.equal(r.verified, false);
+    assert.equal(r.reason, "tsa_unrecognised_anchor");
+  });
+
+  it("rejects a signer cert outside its validity period at genTime", () => {
+    const r = verifyForged("expired-leaf.tsr");
+    assert.equal(r.verified, false);
+    assert.equal(r.reason, "tsa_cert_not_valid");
+  });
+
+  it("rejects a signer cert swapped for another cert of the same key, issuer and serial (ESS binding)", () => {
+    const r = verifyForged("ess-swapped.tsr");
+    assert.equal(r.verified, false);
+    assert.equal(r.reason, "tsa_signed_attrs_invalid");
+  });
+
+  it("rejects the test-CA token when only the FreeTSA anchor is pinned", () => {
+    assert.equal(verifyForged("ok-with-root.tsr", anchors).reason, "tsa_unrecognised_anchor");
+  });
+
+  it("fails fast on a set of mutually-issuing same-name CAs (path-search DoS)", () => {
+    // Ten self-signed CA certs sharing one key and name: every one "issues"
+    // every other. A depth-first walk over all simple paths took ~35 s here.
+    const t0 = performance.now();
+    const r = verifyForged("ca-loop.tsr");
+    const ms = performance.now() - t0;
+    assert.equal(r.verified, false);
+    assert.equal(r.reason, "tsa_unrecognised_anchor");
+    assert.ok(ms < 1000, `path search took ${ms.toFixed(0)} ms`);
+  });
+
+  it("rejects a token embedding more certificates than the cap", () => {
+    const r = verifyForged("too-many-certs.tsr");
+    assert.equal(r.verified, false);
+    assert.equal(r.reason, "tsa_malformed");
+  });
+
+  it("does not depend on the order of the embedded certificate set (FreeTSA root first)", () => {
+    const { copy, parsed: p } = parseFixtureCopy();
+    const [leafDer, rootDer] = p.signerInfo.certChainDer.map((d) => Buffer.from(d));
+    const buf = Buffer.from(copy.buffer, copy.byteOffset, copy.byteLength);
+    const start = buf.indexOf(leafDer!);
+    assert.equal(buf.indexOf(rootDer!), start + leafDer!.length, "fixture: leaf then root, contiguous");
+    Buffer.concat([rootDer!, leafDer!]).copy(buf, start);
+    const r = verifyTsa(copy, imprint, verifyOpts);
+    assert.equal(r.verified, true);
+    assert.equal(r.reason, "tsa_verified");
   });
 });
