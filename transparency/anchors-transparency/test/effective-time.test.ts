@@ -225,57 +225,85 @@ const TSA_ANCHOR: TrustAnchor = {
   key_usage: ["timeStamping"],
   valid_until: "2099-01-01T00:00:00Z",
 };
-const LATE = "2099-06-01T00:00:00Z";
+const MARGIN = 5 * 60_000;
+const TOKEN_BOUND = new Date(Date.parse(GEN_TIME) + MARGIN).toISOString();
+// The verifier recorded the pin some months after the token, and trusts RSA/ECDSA up to the cutoff.
+const WITNESSED = new Date(Date.parse(GEN_TIME) + 200 * 86_400_000).toISOString();
+const CUTOFF = new Date(Date.parse(GEN_TIME) + 900 * 86_400_000).toISOString();
 const EARLY = "2020-01-01T00:00:00Z";
 
-function tsaResolver(pins: PinnedCheckpoint[], tsaAnchors: TrustAnchor[] = [TSA_ANCHOR]) {
-  return makeInclusionProofEffectiveTime({ pinnedCheckpoints: pins, extractInclusion: extract, tsaAnchors });
+function tsaResolver(
+  pins: PinnedCheckpoint[],
+  over: { tsaAnchors?: TrustAnchor[]; tsaPinnedBefore?: string } = {},
+) {
+  return makeInclusionProofEffectiveTime({
+    pinnedCheckpoints: pins,
+    extractInclusion: extract,
+    tsaAnchors: [TSA_ANCHOR],
+    tsaPinnedBefore: CUTOFF,
+    ...over,
+  });
 }
+const stamped = (over: Partial<PinnedCheckpoint> = {}) => pin({ witnessedAt: WITNESSED, tsaTokens: [TSR], ...over });
 
-test("a verified token earlier than witnessedAt gives the bound", () => {
-  const got = tsaResolver([pin({ witnessedAt: LATE, tsaTokens: [TSR] })])(envAt(3));
-  assert.equal(got?.toISOString(), GEN_TIME);
+test("a verified token moves the bound back to genTime plus the clock margin", () => {
+  assert.equal(tsaResolver([stamped()])(envAt(3))?.toISOString(), TOKEN_BOUND);
+  assert.equal(tsaResolver([stamped({ tsaTokens: ["AAAA", TSR] })])(envAt(3))?.toISOString(), TOKEN_BOUND);
+});
+
+test("the earliest of several verified tokens wins", () => {
+  const later = Buffer.from(readFileSync("test/fixtures/pin-tsa/body-later.tsr")).toString("base64");
+  for (const tsaTokens of [[later, TSR], [TSR, later]]) {
+    assert.equal(tsaResolver([stamped({ tsaTokens })])(envAt(3))?.toISOString(), TOKEN_BOUND);
+  }
+  assert.ok(tsaResolver([stamped({ tsaTokens: [later] })])(envAt(3))!.toISOString() > TOKEN_BOUND);
 });
 
 test("witnessedAt earlier than every token stays the bound", () => {
-  const got = tsaResolver([pin({ witnessedAt: EARLY, tsaTokens: [TSR] })])(envAt(3));
+  const got = tsaResolver([stamped({ witnessedAt: EARLY })])(envAt(3));
   assert.equal(got?.toISOString(), "2020-01-01T00:00:00.000Z");
 });
 
-test("a pin with tokens and no witnessedAt resolves from the verified token", () => {
-  const { witnessedAt: _, ...bare } = pin();
-  assert.equal(tsaResolver([{ ...bare, tsaTokens: ["AAAA", TSR] }])(envAt(3))?.toISOString(), GEN_TIME);
+test("a token that does not verify leaves witnessedAt as the bound", () => {
+  const cases: Array<[string, PinnedCheckpoint, TrustAnchor[]]> = [
+    ["garbage token", stamped({ tsaTokens: ["AAAA"] }), [TSA_ANCHOR]],
+    ["no anchors configured", stamped(), []],
+    ["chain ends at an anchor that is not listed", stamped(), [{ ...TSA_ANCHOR, cert_sha256_der: "sha256:" + "0".repeat(64) }]],
+    ["anchor expired before genTime", stamped(), [{ ...TSA_ANCHOR, valid_until: EARLY }]],
+    ["tsaTokens is not a list", stamped({ tsaTokens: 42 as unknown as string[] }), [TSA_ANCHOR]],
+  ];
+  for (const [name, p, tsaAnchors] of cases) {
+    assert.equal(tsaResolver([p], { tsaAnchors })(envAt(3))?.toISOString(), WITNESSED, name);
+  }
 });
 
-test("returns null when a token-only pin has no token that verifies", () => {
-  const { witnessedAt: _, ...bare } = pin();
-  const cases: Array<[string, PinnedCheckpoint, TrustAnchor[]]> = [
-    ["no token at all", bare, [TSA_ANCHOR]],
-    ["garbage token", { ...bare, tsaTokens: ["AAAA"] }, [TSA_ANCHOR]],
-    ["no anchors configured", { ...bare, tsaTokens: [TSR] }, []],
-    ["anchor expired before genTime", { ...bare, tsaTokens: [TSR] }, [{ ...TSA_ANCHOR, valid_until: EARLY }]],
-  ];
-  for (const [name, p, anchors] of cases) assert.equal(tsaResolver([p], anchors)(envAt(3)), null, name);
+test("CRITICAL: a token cannot pull back a pin witnessed after the cutoff", () => {
+  // The forgery case: a late pin carrying an old-looking token.
+  for (const tsaPinnedBefore of [WITNESSED, EARLY, "2099-01-01 00:00:00"]) {
+    const got = tsaResolver([stamped()], { tsaPinnedBefore })(envAt(3));
+    assert.equal(got?.toISOString(), WITNESSED, tsaPinnedBefore);
+  }
+  const unset = makeInclusionProofEffectiveTime({ pinnedCheckpoints: [stamped()], extractInclusion: extract, tsaAnchors: [TSA_ANCHOR] });
+  assert.equal(unset(envAt(3))?.toISOString(), WITNESSED);
 });
 
 test("CRITICAL: a token over another checkpoint does not move the bound", () => {
   // Same tree, other log origin: the body differs, so the token's imprint does not match.
-  const got = tsaResolver([pin({ origin: "M", witnessedAt: LATE, tsaTokens: [TSR] })])(envAt(3, "M"));
-  assert.equal(got?.toISOString(), "2099-06-01T00:00:00.000Z");
+  const got = tsaResolver([stamped({ origin: "M" })])(envAt(3, "M"));
+  assert.equal(got?.toISOString(), WITNESSED);
 });
 
 test("refuses a token dated more than 5 minutes after our clock", () => {
-  mock.timers.enable({ apis: ["Date"], now: Date.parse(GEN_TIME) - 6 * 60_000 });
+  mock.timers.enable({ apis: ["Date"], now: Date.parse(GEN_TIME) - MARGIN - 60_000 });
   try {
-    const { witnessedAt: _, ...bare } = pin();
-    assert.equal(tsaResolver([{ ...bare, tsaTokens: [TSR] }])(envAt(3)), null);
-    mock.timers.setTime(Date.parse(GEN_TIME) - 4 * 60_000);
-    assert.equal(tsaResolver([{ ...bare, tsaTokens: [TSR] }])(envAt(3))?.toISOString(), GEN_TIME);
+    assert.equal(tsaResolver([stamped()])(envAt(3))?.toISOString(), WITNESSED);
+    mock.timers.setTime(Date.parse(GEN_TIME) - MARGIN + 60_000);
+    assert.equal(tsaResolver([stamped()])(envAt(3))?.toISOString(), TOKEN_BOUND);
   } finally {
     mock.timers.reset();
   }
 });
 
 test("a malformed witnessedAt still drops the whole pin, token or not", () => {
-  assert.equal(tsaResolver([pin({ witnessedAt: "2026-01-01 00:00:00", tsaTokens: [TSR] })])(envAt(3)), null);
+  assert.equal(tsaResolver([stamped({ witnessedAt: "2026-01-01 00:00:00" })])(envAt(3)), null);
 });

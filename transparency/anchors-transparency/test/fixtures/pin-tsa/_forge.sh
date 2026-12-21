@@ -4,6 +4,7 @@
 # Needs openssl >= 3.0 and node >= 24. Keys live in a temp dir and are deleted on exit.
 #
 #   body.tsr       token over SHA-256 of the checkpoint body of the test tree (origin "L", size 5)
+#   body-later.tsr the same imprint stamped about two seconds later
 #   test-root.pem  the self-signed test CA the token chains to
 set -euo pipefail
 
@@ -50,5 +51,7 @@ openssl x509 -req -in leaf.csr -CA root.pem -CAkey root.key -set_serial 4242 -da
 
 openssl ts -query -digest "$IMPRINT_HEX" -sha256 -cert -out q.tsq 2>/dev/null
 openssl ts -reply -config ts.cnf -queryfile q.tsq -signer leaf.pem -inkey leaf.key -chain root.pem -out "$HERE/body.tsr" 2>/dev/null
+sleep 2
+openssl ts -reply -config ts.cnf -queryfile q.tsq -signer leaf.pem -inkey leaf.key -chain root.pem -out "$HERE/body-later.tsr" 2>/dev/null
 cp root.pem "$HERE/test-root.pem"
 ls -l "$HERE"
