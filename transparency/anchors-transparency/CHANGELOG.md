@@ -1,5 +1,16 @@
 # @dekimuhq/anchors-transparency
 
+## 0.4.0
+
+### Minor Changes
+
+- 9938823: `makeInclusionProofEffectiveTime` accepts RFC 3161 tokens on a pinned checkpoint. A token in `PinnedCheckpoint.tsaTokens` that verifies against `tsaAnchors` can move the bound from `witnessedAt` back to the token's time plus a 5-minute margin. Tokens count only on pins witnessed before `tsaPinnedBefore`, and are refused when dated more than 5 minutes ahead of the verifier's clock. Unset options change nothing. TSA revocation is not checked.
+
+### Patch Changes
+
+- Updated dependencies [2a5b8b1]
+  - @dekimuhq/anchors-envelope@0.28.1
+
 ## 0.3.6
 
 ### Patch Changes

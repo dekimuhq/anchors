@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.28.0",
+    "@dekimuhq/anchors-envelope": "^0.28.1",
     "@dekimuhq/acr": "^0.8.1",
     "@dekimuhq/acr-profiles": "^0.8.1",
     "@dekimuhq/apr": "^0.8.0",
