@@ -50,6 +50,18 @@
  *     validate. `verifyInclusionProof` now rejects short and long paths itself
  *     (RFC 9162 §2.1.3.2); this length check stays as defence in depth.
  *
+ * ## Time stamps attached to a pin
+ *
+ * A pin may carry RFC 3161 tokens over its checkpoint body. A token that
+ * verifies against `tsaAnchors` shows the tree existed at its `genTime`, so the
+ * bound is the earliest of `witnessedAt` and the verified token times. Tokens do
+ * not replace the pin: TSA signatures are RSA/ECDSA, so they are only as good as
+ * the pre-CRQC record that holds them.
+ *
+ * A token is judged as of its own `genTime` (chain valid then). Revocation of the
+ * TSA chain is NOT checked — the resolver does no I/O. To distrust a TSA, remove
+ * its anchor from `tsaAnchors`.
+ *
  * ## Known limit (documented next slice, NOT a bug)
  *
  * A receipt's audit path only reconstructs the exact tree (`size`+`root`) it was
@@ -59,6 +71,9 @@
  * against a checkpoint that is itself pinned.
  */
 
+import { createHash } from "node:crypto";
+import { parseTimeStampResp, verifyTsa, type TrustAnchor } from "@dekimuhq/anchors-envelope/tsa";
+import { checkpointBody } from "./checkpoint.ts";
 import { verifyInclusionProof } from "./rfc6962.ts";
 import { leafHash } from "./leaf.ts";
 import type { InclBlock } from "./types.ts";
@@ -80,6 +95,9 @@ const ISO_8601_RE =
 // beyond any realistic horizon, so reject above the cap (fail-closed → null).
 const MAX_LOG_TREE_SIZE = 0x7fffffff;
 
+// A token dated further ahead of our clock than this is refused.
+const MAX_FUTURE_SKEW_MS = 5 * 60_000;
+
 /**
  * A transparency-log checkpoint that was witnessed and recorded BEFORE any CRQC.
  * This is the trust anchor: its authenticity rests on having been pinned while
@@ -95,10 +113,17 @@ export interface PinnedCheckpoint {
   rootHashB64: string;
   /**
    * Strict ISO 8601 instant at which this checkpoint was witnessed (pinned).
-   * Returned as the quantum-trustworthy upper bound on inclusion time for any
-   * receipt proven to be in this tree. MUST be a genuine pre-CRQC observation.
+   * A quantum-trustworthy upper bound on inclusion time for any receipt proven
+   * to be in this tree. MUST be a genuine pre-CRQC observation. A pin with a
+   * malformed value is ignored as a whole.
    */
-  witnessedAt: string;
+  witnessedAt?: string;
+  /**
+   * Base64 DER RFC 3161 `TimeStampResp` tokens whose imprint is SHA-256 of this
+   * checkpoint's body (`origin\nsize\nrootHashB64\n`). Recorded with the pin,
+   * pre-CRQC. Tokens that do not verify against `tsaAnchors` are ignored.
+   */
+  tsaTokens?: readonly string[];
 }
 
 /** Options for {@link makeInclusionProofEffectiveTime}. */
@@ -115,6 +140,8 @@ export interface InclusionProofEffectiveTimeOptions {
    * return `null`/`undefined` when the receipt carries no inclusion block.
    */
   extractInclusion: (envelope: unknown) => InclBlock | null | undefined;
+  /** Pinned TSA trust anchors for `PinnedCheckpoint.tsaTokens`. Unset = no token verifies. */
+  tsaAnchors?: readonly TrustAnchor[];
 }
 
 function hexOf(selfDescribing: string): Buffer {
@@ -125,6 +152,39 @@ function hexOf(selfDescribing: string): Buffer {
 function isStrictIso8601(s: string): boolean {
   if (!ISO_8601_RE.test(s)) return false;
   return !Number.isNaN(Date.parse(s));
+}
+
+/** `genTime` of a token that verifies over `imprint`, else null. */
+function tokenTime(tsrB64: string, imprint: Uint8Array, anchors: TrustAnchor[]): number | null {
+  try {
+    const tsr = new Uint8Array(Buffer.from(tsrB64, "base64"));
+    const parsed = parseTimeStampResp(tsr);
+    if (!parsed.granted) return null;
+    const genTime = new Date(parsed.tstInfo.genTime);
+    // Historic token: judged as of its own genTime, so drift is zero by construction.
+    const verdict = verifyTsa(tsr, imprint, { anchors, driftToleranceSec: 0, referenceTime: genTime });
+    const t = genTime.getTime();
+    return verdict.verified && t <= Date.now() + MAX_FUTURE_SKEW_MS ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The earliest instant a pin establishes, over `witnessedAt` and verified tokens. */
+function pinTime(pin: PinnedCheckpoint, anchors: TrustAnchor[]): number | null {
+  const times: number[] = [];
+  if (pin.witnessedAt !== undefined) {
+    if (!isStrictIso8601(pin.witnessedAt)) return null;
+    times.push(Date.parse(pin.witnessedAt));
+  }
+  if (pin.tsaTokens && anchors.length > 0) {
+    const imprint = createHash("sha256").update(checkpointBody(pin)).digest();
+    for (const tsr of pin.tsaTokens) {
+      const t = tokenTime(tsr, imprint, anchors);
+      if (t !== null) times.push(t);
+    }
+  }
+  return times.length > 0 ? Math.min(...times) : null;
 }
 
 function largestPowerOfTwoSmallerThan(n: number): number {
@@ -165,7 +225,7 @@ function auditPathLength(index: number, treeSize: number): number {
  * quantum-trustworthy bound cannot be established: no inclusion block, a
  * promise-only block, a malformed leaf/path, or no pinned checkpoint whose tree
  * the audit path reconstructs. When several pins validate, the EARLIEST
- * `witnessedAt` is returned — the tightest sound bound, most favorable to a
+ * time (`witnessedAt` or verified token) is returned — the tightest sound bound, most favorable to a
  * legitimate pre-cutover receipt while never understating real inclusion time.
  *
  * Never throws: any structural anomaly resolves to `null`.
@@ -174,6 +234,7 @@ export function makeInclusionProofEffectiveTime(
   opts: InclusionProofEffectiveTimeOptions,
 ): (envelope: unknown) => Date | null {
   const pins = opts.pinnedCheckpoints;
+  const anchors = [...(opts.tsaAnchors ?? [])];
   return (envelope: unknown): Date | null => {
     try {
       const incl = opts.extractInclusion(envelope);
@@ -213,16 +274,14 @@ export function makeInclusionProofEffectiveTime(
         // against, so a pin can match only at the proof's own tree size.
         if (pin.origin !== incl.log_id) continue;
         if (pin.size !== proof.tree_size) continue;
-        if (!isStrictIso8601(pin.witnessedAt)) continue;
-
         const pinRoot = Buffer.from(pin.rootHashB64, "base64");
         // Verify against the PINNED root — never the proof's embedded (forgeable)
         // checkpoint signature. Hash-based reconstruction is quantum-safe.
         if (!verifyInclusionProof(leafBytes, proof.index, pin.size, pathBytes, pinRoot)) {
           continue;
         }
-        const t = Date.parse(pin.witnessedAt);
-        if (best === null || t < best) best = t;
+        const t = pinTime(pin, anchors);
+        if (t !== null && (best === null || t < best)) best = t;
       }
 
       return best === null ? null : new Date(best);

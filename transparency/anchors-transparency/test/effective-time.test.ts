@@ -1,5 +1,8 @@
-import { test } from "node:test";
+import { test, mock } from "node:test";
 import assert from "node:assert/strict";
+import { X509Certificate, createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { parseTimeStampResp, type TrustAnchor } from "@dekimuhq/anchors-envelope/tsa";
 import { makeInclusionProofEffectiveTime } from "../src/effective-time.ts";
 import type { PinnedCheckpoint } from "../src/effective-time.ts";
 import type { InclBlock } from "../src/types.ts";
@@ -201,4 +204,78 @@ test("never throws on hostile envelope shapes", () => {
     assert.doesNotThrow(() => resolve(env));
     assert.equal(resolve(env), null);
   }
+});
+
+// --- RFC 3161 tokens attached to a pin ------------------------------------
+// Fixtures from fixtures/pin-tsa/_forge.sh: a token over the checkpoint body of
+// the 5-leaf tree above (origin "L"), from a test CA.
+
+const TSR_BYTES = new Uint8Array(readFileSync("test/fixtures/pin-tsa/body.tsr"));
+const TSR = Buffer.from(TSR_BYTES).toString("base64");
+const parsedTsr = parseTimeStampResp(TSR_BYTES);
+if (!parsedTsr.granted) throw new Error("fixture token not granted");
+const GEN_TIME = new Date(parsedTsr.tstInfo.genTime).toISOString();
+const ROOT_PEM = readFileSync("test/fixtures/pin-tsa/test-root.pem", "utf8");
+const TSA_ANCHOR: TrustAnchor = {
+  id: "pin-test-root",
+  name: "Anchors Pin Test TSA Root",
+  eutl_listed: false,
+  cert_pem: ROOT_PEM,
+  cert_sha256_der: "sha256:" + createHash("sha256").update(new X509Certificate(ROOT_PEM).raw).digest("hex"),
+  key_usage: ["timeStamping"],
+  valid_until: "2099-01-01T00:00:00Z",
+};
+const LATE = "2099-06-01T00:00:00Z";
+const EARLY = "2020-01-01T00:00:00Z";
+
+function tsaResolver(pins: PinnedCheckpoint[], tsaAnchors: TrustAnchor[] = [TSA_ANCHOR]) {
+  return makeInclusionProofEffectiveTime({ pinnedCheckpoints: pins, extractInclusion: extract, tsaAnchors });
+}
+
+test("a verified token earlier than witnessedAt gives the bound", () => {
+  const got = tsaResolver([pin({ witnessedAt: LATE, tsaTokens: [TSR] })])(envAt(3));
+  assert.equal(got?.toISOString(), GEN_TIME);
+});
+
+test("witnessedAt earlier than every token stays the bound", () => {
+  const got = tsaResolver([pin({ witnessedAt: EARLY, tsaTokens: [TSR] })])(envAt(3));
+  assert.equal(got?.toISOString(), "2020-01-01T00:00:00.000Z");
+});
+
+test("a pin with tokens and no witnessedAt resolves from the verified token", () => {
+  const { witnessedAt: _, ...bare } = pin();
+  assert.equal(tsaResolver([{ ...bare, tsaTokens: ["AAAA", TSR] }])(envAt(3))?.toISOString(), GEN_TIME);
+});
+
+test("returns null when a token-only pin has no token that verifies", () => {
+  const { witnessedAt: _, ...bare } = pin();
+  const cases: Array<[string, PinnedCheckpoint, TrustAnchor[]]> = [
+    ["no token at all", bare, [TSA_ANCHOR]],
+    ["garbage token", { ...bare, tsaTokens: ["AAAA"] }, [TSA_ANCHOR]],
+    ["no anchors configured", { ...bare, tsaTokens: [TSR] }, []],
+    ["anchor expired before genTime", { ...bare, tsaTokens: [TSR] }, [{ ...TSA_ANCHOR, valid_until: EARLY }]],
+  ];
+  for (const [name, p, anchors] of cases) assert.equal(tsaResolver([p], anchors)(envAt(3)), null, name);
+});
+
+test("CRITICAL: a token over another checkpoint does not move the bound", () => {
+  // Same tree, other log origin: the body differs, so the token's imprint does not match.
+  const got = tsaResolver([pin({ origin: "M", witnessedAt: LATE, tsaTokens: [TSR] })])(envAt(3, "M"));
+  assert.equal(got?.toISOString(), "2099-06-01T00:00:00.000Z");
+});
+
+test("refuses a token dated more than 5 minutes after our clock", () => {
+  mock.timers.enable({ apis: ["Date"], now: Date.parse(GEN_TIME) - 6 * 60_000 });
+  try {
+    const { witnessedAt: _, ...bare } = pin();
+    assert.equal(tsaResolver([{ ...bare, tsaTokens: [TSR] }])(envAt(3)), null);
+    mock.timers.setTime(Date.parse(GEN_TIME) - 4 * 60_000);
+    assert.equal(tsaResolver([{ ...bare, tsaTokens: [TSR] }])(envAt(3))?.toISOString(), GEN_TIME);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("a malformed witnessedAt still drops the whole pin, token or not", () => {
+  assert.equal(tsaResolver([pin({ witnessedAt: "2026-01-01 00:00:00", tsaTokens: [TSR] })])(envAt(3)), null);
 });
