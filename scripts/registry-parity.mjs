@@ -44,7 +44,7 @@ export function publishablePackages() {
     const pj = path.join(root, ws, 'package.json');
     if (!fs.existsSync(pj)) continue;
     const pkg = JSON.parse(fs.readFileSync(pj, 'utf8'));
-    if (!pkg.private && pkg.name) out.push({ name: pkg.name, version: pkg.version });
+    if (!pkg.private && pkg.name) out.push({ name: pkg.name, version: pkg.version, dir: ws });
   }
   return out;
 }
