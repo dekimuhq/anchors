@@ -16,14 +16,14 @@
  *   4. verify the envelope signature with that resolved key (MANDATORY root);
  *   5. if a wrapper proof is present, verify it with the SAME resolved key.
  *
- * This covers issuer-authenticity + integrity. It does NOT run family-specific
+ * This covers issuer-authenticity + integrity + expiry (`exp` against `now`). It does NOT run family-specific
  * body validation (that stays the caller's family verifier) and does NOT check
  * revocation — `credentialStatus` is a pointer that must be dereferenced against
  * its StatusList separately (see the README / spec §5).
  */
 
 import type { Envelope } from "@dekimuhq/anchors-envelope";
-import { verifyEnvelopeSignature } from "@dekimuhq/anchors-envelope";
+import { isExpired, verifyEnvelopeSignature } from "@dekimuhq/anchors-envelope";
 import {
   resolveDidWebKey,
   type ResolveDidWebKeyOptions,
@@ -128,7 +128,7 @@ export async function verifyCredential(
   }
 
   const ok = checks.issuerMatch && checks.envelopeSignature && checks.wrapperProof !== "invalid";
-  return ok
-    ? { ok: true, envelope, checks }
-    : fail(checks, "verification_failed", envelope);
+  if (!ok) return fail(checks, "verification_failed", envelope);
+  if (isExpired(envelope.exp, opts.now?.() ?? new Date())) return fail(checks, "expired", envelope);
+  return { ok: true, envelope, checks };
 }

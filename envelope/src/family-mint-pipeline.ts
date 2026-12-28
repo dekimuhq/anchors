@@ -34,6 +34,7 @@
  * Phase A.2 Task 1.6.
  */
 
+import { parseExp } from "./expiry.ts";
 import {
   signEnvelope,
   signEnvelopeSig2,
@@ -405,6 +406,11 @@ export function buildMintV2<BodyType>(
       throw new Error(
         `mintV2 (${meta.acronym}): tsaFetcher required when tsa config is provided`,
       );
+    }
+
+    // A verifier rejects an `exp` it cannot read, so never sign one.
+    if (input.exp !== undefined && input.exp !== null && Number.isNaN(parseExp(input.exp))) {
+      throw new Error(`mintV2 (${meta.acronym}): exp must be an ISO 8601 date-time with a zone`);
     }
 
     let unsigned: Envelope = {
