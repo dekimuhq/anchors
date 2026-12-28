@@ -1,3 +1,13 @@
+## 0.10.2
+
+### Patch Changes
+
+- Updated dependencies [95e6b52]
+  - @dekimuhq/anchors-envelope@0.29.0
+  - @dekimuhq/acr@0.8.2
+  - @dekimuhq/arr-profiles@0.10.2
+  - @dekimuhq/anchors-disclosure@0.3.4
+
 ## 0.10.1
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @dekimuhq/apur-verifier
 
+## 0.3.6
+
+### Patch Changes
+
+- Updated dependencies [95e6b52]
+  - @dekimuhq/anchors-envelope@0.29.0
+  - @dekimuhq/apur-profiles@0.3.6
+
 ## 0.3.5
 
 ### Patch Changes
