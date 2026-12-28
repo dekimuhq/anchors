@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2
+
+### Patch Changes
+
+- Updated dependencies [95e6b52]
+  - @dekimuhq/anchors-envelope@0.29.0
+  - @dekimuhq/adr-profiles@0.6.2
+
 ## 0.6.1
 
 ### Patch Changes

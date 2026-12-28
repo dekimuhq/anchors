@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.7
+
+### Patch Changes
+
+- Updated dependencies [95e6b52]
+  - @dekimuhq/anchors-envelope@0.29.0
+  - @dekimuhq/aar-profiles@0.4.7
+
 ## 0.4.6
 
 ### Patch Changes

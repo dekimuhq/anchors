@@ -1,5 +1,13 @@
 # @dekimuhq/aar-tsl
 
+## 0.3.3
+
+### Patch Changes
+
+- Updated dependencies [95e6b52]
+  - @dekimuhq/anchors-envelope@0.29.0
+  - @dekimuhq/aar@0.4.7
+
 ## 0.3.2
 
 ### Patch Changes

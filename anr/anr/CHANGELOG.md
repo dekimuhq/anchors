@@ -1,5 +1,14 @@
 # @dekimuhq/anr-verifier changelog
 
+## 0.7.7
+
+### Patch Changes
+
+- Updated dependencies [95e6b52]
+  - @dekimuhq/anchors-envelope@0.29.0
+  - @dekimuhq/anr-profiles@0.7.7
+  - @dekimuhq/anchors-disclosure@0.3.4
+
 ## 0.7.6
 
 ### Patch Changes

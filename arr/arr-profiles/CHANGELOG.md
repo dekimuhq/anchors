@@ -1,3 +1,10 @@
+## 0.10.2
+
+### Patch Changes
+
+- Updated dependencies [95e6b52]
+  - @dekimuhq/anchors-envelope@0.29.0
+
 ## 0.10.1
 
 ### Patch Changes
