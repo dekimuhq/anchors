@@ -1550,3 +1550,49 @@ test("§19.7 defineFamily rejects a non-function body_tsa_mandate", () => {
     /body_tsa_mandate must be a function/,
   );
 });
+
+// ── §14 expiry (`exp`) ───────────────────────────────────────────────────────
+// Spec: a signature-valid envelope whose `exp` precedes the verification instant
+// MUST be rejected (anchors-spec security/verifier-conformance.md, KAT 03).
+
+async function verifyWithExp(exp: unknown, extra: Partial<FamilyVerifyOptions> = {}) {
+  const env = await signedEnvelope({ exp: exp as string | null });
+  const verify = buildVerifyReceipt(makeAlrPredicates());
+  return verify(env, { resolveKey: okResolver, ...extra });
+}
+
+const AT = new Date("2026-06-01T00:00:00Z");
+
+test("§14 exp before the verification instant → rejected as expired", async () => {
+  const r = await verifyWithExp("2026-05-26T00:00:00Z", { verificationTime: AT });
+  assert.equal(r.signature_valid, false);
+  assert.equal(r.reason, "expired");
+});
+
+test("§14 exp in the future or equal to the instant → accepted", async () => {
+  for (const exp of ["2026-06-02T00:00:00Z", "2026-06-01T00:00:00Z"]) {
+    const r = await verifyWithExp(exp, { verificationTime: AT });
+    assert.equal(r.signature_valid, true, exp);
+  }
+});
+
+test("§14 verificationTime defaults to now", async () => {
+  assert.equal((await verifyWithExp("2000-01-01T00:00:00Z")).reason, "expired");
+  assert.equal((await verifyWithExp("2999-01-01T00:00:00Z")).signature_valid, true);
+  assert.equal((await verifyWithExp(null)).signature_valid, true);
+});
+
+test("§14 unreadable exp or verificationTime fails closed", async () => {
+  assert.equal((await verifyWithExp("not-a-date")).reason, "expired");
+  assert.equal((await verifyWithExp(4102444800)).reason, "expired");
+  const r = await verifyWithExp("2999-01-01T00:00:00Z", { verificationTime: new Date("nope") });
+  assert.equal(r.reason, "expired");
+});
+
+test("§14 a tampered expired receipt keeps the signature verdict", async () => {
+  const env = await signedEnvelope({ exp: "2000-01-01T00:00:00Z" });
+  const verify = buildVerifyReceipt(makeAlrPredicates());
+  const r = await verify({ ...env, iss: "did:key:other" }, { resolveKey: okResolver });
+  assert.equal(r.signature_valid, false);
+  assert.notEqual(r.reason, "expired");
+});

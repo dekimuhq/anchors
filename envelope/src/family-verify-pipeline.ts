@@ -25,6 +25,7 @@
  *  13. Profile dispatch (advisory; result surfaced in profile_state)
  *  14. Composition walk (if the family declares one)
  *  15. Body-keyed TSA mandate (if the family declares `body_tsa_mandate`)
+ *  16. Expiry — a signed `exp` before `verificationTime` → reason "expired"
  *
  * Advisory steps (11–13) never poison `signature_valid` on their own — but step
  * 11 sets `status_blocking` (true when revoked / status unverifiable); consumers
@@ -100,6 +101,12 @@ import type {
  * corresponding advisory or audit step.
  */
 export interface FamilyVerifyOptions {
+  /**
+   * The instant `exp` is checked against. Defaults to now. Pass a past instant
+   * only to ask whether a receipt was still inside its window at that time.
+   */
+  verificationTime?: Date;
+
   /**
    * Resolves the issuer's DER-encoded Ed25519 public key (SubjectPublicKeyInfo
    * format) for the given envelope. Typically reads `envelope.iss_key` (the
@@ -923,6 +930,25 @@ export function buildVerifyReceipt<BodyType>(
       }
     }
 
+    // ── Step 16: expiry ───────────────────────────────────────────────────────
+    // Last, so a stronger failure (bad signature, revoked issuer, …) keeps its
+    // own reason and every advisory field above is still reported.
+    if (isExpired(e.exp, opts.verificationTime ?? new Date())) {
+      out.signature_valid = false;
+      out.reason = "expired";
+    }
+
     return out;
   };
+}
+
+/**
+ * An absent `exp` never expires. A present one that cannot be read, or an
+ * invalid verification instant, reads as expired: nothing shows the receipt is
+ * still inside its window.
+ */
+function isExpired(exp: unknown, at: Date): boolean {
+  if (exp === null || exp === undefined) return false;
+  const until = typeof exp === "string" ? Date.parse(exp) : NaN;
+  return !(until >= at.getTime());
 }
