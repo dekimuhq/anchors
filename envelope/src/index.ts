@@ -166,6 +166,7 @@ export type {
 
 // family-verify-pipeline (Phase A.2 Task 1.5) — generic verify orchestrator.
 export { buildVerifyReceipt } from "./family-verify-pipeline.ts";
+export { isExpired } from "./expiry.ts";
 export type {
   FamilyVerifyOptions,
   FamilyVerifyResult,

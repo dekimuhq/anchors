@@ -139,3 +139,12 @@ test("tampered wrapper proof marks wrapperProof invalid → overall fail", async
   assert.equal(r.checks.wrapperProof, "invalid");
   assert.equal(r.ok, false);
 });
+
+test("an expired receipt is rejected with reason expired", async () => {
+  const k = newKey();
+  const vc = toVerifiableCredential(await mint(k, ISSUER, { exp: "2026-06-29T00:00:00Z" }));
+  const r = await verifyCredential(vc, { fetcher: docFetcher(k), now: NOW });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, "expired");
+  assert.equal(r.checks.envelopeSignature, true);
+});

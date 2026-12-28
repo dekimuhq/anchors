@@ -4,7 +4,7 @@ AGrR (Anchored Grounding Receipts) — verifier + issuer-kit for `ar.grounding.v
 
 ## Consuming a receipt for a TRUST decision
 
-`verifyReceipt(...)` returns a `FamilyVerifyResult`. **Gate on `result.trust_outcome === "valid_trusted"`, never on `signature_valid` alone** — `signature_valid` means only that the signature and body are well-formed (crypto-intact), NOT that the issuer is trusted. A self-minted, untrusted-key receipt can be `signature_valid: true`.
+`verifyReceipt(...)` returns a `FamilyVerifyResult`. **Gate on `result.signature_valid && result.trust_outcome === "valid_trusted"`, never on either alone** (an expired receipt keeps `valid_trusted`) — `signature_valid` means only that the signature and body are well-formed (crypto-intact), NOT that the issuer is trusted. A self-minted, untrusted-key receipt can be `signature_valid: true`.
 
 What the stateless verify path proves vs. not:
 - **Authoritative always:** signature + body well-formedness + internal coherence (referential integrity, `coverage`/`grounded_count` arithmetic, support↔score mapping).
