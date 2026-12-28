@@ -1596,3 +1596,10 @@ test("§14 a tampered expired receipt keeps the signature verdict", async () => 
   assert.equal(r.signature_valid, false);
   assert.notEqual(r.reason, "expired");
 });
+
+test("§14 an exp without a timezone is unreadable (it would differ per machine)", async () => {
+  for (const exp of ["2999-01-01T00:00:00", "2999-01-01", "31/12/2999"]) {
+    assert.equal((await verifyWithExp(exp)).reason, "expired", exp);
+  }
+  assert.equal((await verifyWithExp("2999-01-01T00:00:00+02:00")).signature_valid, true);
+});

@@ -55,6 +55,7 @@ import {
   isSupportedSigAlg,
   SIG_ALG_RANK,
 } from "./envelope.ts";
+import { isExpired } from "./expiry.ts";
 import { base64UrlDecode } from "./base64url.ts";
 import {
   validatePolicyFields,
@@ -104,6 +105,8 @@ export interface FamilyVerifyOptions {
   /**
    * The instant `exp` is checked against. Defaults to now. Pass a past instant
    * only to ask whether a receipt was still inside its window at that time.
+   * When walking a chain (e.g. a grant later renewed or revoked), verify each
+   * predecessor at its own `iat`: its `exp` says nothing about the chain today.
    */
   verificationTime?: Date;
 
@@ -940,15 +943,4 @@ export function buildVerifyReceipt<BodyType>(
 
     return out;
   };
-}
-
-/**
- * An absent `exp` never expires. A present one that cannot be read, or an
- * invalid verification instant, reads as expired: nothing shows the receipt is
- * still inside its window.
- */
-function isExpired(exp: unknown, at: Date): boolean {
-  if (exp === null || exp === undefined) return false;
-  const until = typeof exp === "string" ? Date.parse(exp) : NaN;
-  return !(until >= at.getTime());
 }
