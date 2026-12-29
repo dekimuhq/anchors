@@ -17,6 +17,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { abrFamily } from "../src/family.ts";
 import { mintAbrV2 } from "../src/issue/mint-v2.ts";
 import { verifyReceipt } from "../src/index.ts";
 import type { JsonLogicAst } from "@dekimuhq/anchors-envelope";
@@ -328,7 +329,7 @@ test("B6: breach.subject_notification_exempted body carries exemption_ground + j
   const env = await mintAbrV2(
     mkAssessed({
       event_type: "breach.subject_notification_exempted",
-      exemption_ground: "art34_3_b_subsequent_measures",
+      exemption_ground: "art34_3_b_mitigated",
       justification_hash: H("d"),
       severity_class: undefined,
       assessment_method_hash: undefined,
@@ -336,7 +337,7 @@ test("B6: breach.subject_notification_exempted body carries exemption_ground + j
   );
   const body = env.body as Record<string, unknown>;
   assert.equal(body.event_type, "breach.subject_notification_exempted");
-  assert.equal(body.exemption_ground, "art34_3_b_subsequent_measures");
+  assert.equal(body.exemption_ground, "art34_3_b_mitigated");
   assert.equal(body.justification_hash, H("d"));
   assert.equal(body.public_communication_uri, null);
 });
@@ -570,4 +571,19 @@ test("BV4: affected_count = -1 accepted (undetermined sentinel)", async () => {
   const env = await mintAbrV2(mkDetected({ affected_count: -1 }));
   const body = env.body as { affected_count: number };
   assert.equal(body.affected_count, -1);
+});
+
+test("breach.cra.art14 phase report mints and verifies", async () => {
+  const env = await mintAbrV2(
+    mkAssessed({
+      profile: "breach.cra.art14",
+      event_type: "breach.dpa_notified",
+      notification_uri: "https://example.com/report",
+      notification_hash: H("a"),
+      notification_phase: "early_warning",
+      severity_class: undefined,
+      assessment_method_hash: undefined,
+    }),
+  );
+  assert.equal(abrFamily.validateBody(env.body).ok, true);
 });

@@ -25,9 +25,7 @@
  *     declarative documentation. The real event-keyed matrix is
  *     `body_tsa_mandate` (`AIR_TSA_MANDATE`), which the shared pipeline
  *     applies on every verify path (manifest, wrapper, CLI).
- *   - `body_schema` — pass-through adapter (see `body-validator.ts`). AIR
- *     body shape validation lives in `verifyAirBody` (`verify-single.ts`)
- *     and is invoked separately by callers that hold a body in hand.
+ *   - `body_schema` — `verifyAirBody` (see `body-validator.ts`).
  *   - `continuity: true` — AIR re-exports `mintContinuity`/`verifyContinuity`
  *     from `@dekimuhq/anchors-envelope/continuity` (continuity unification
  *     commit `dae0df4`). Pre-bound on the manifest, the `air-issuer-kit`

@@ -156,15 +156,10 @@ test("airFamily registers all 5 v1 profiles in spec order", () => {
   }
 });
 
-test("airFamily.validateBody is a pass-through (real validation lives in verifyAirBody)", () => {
-  // The manifest's body validator is intentionally permissive — see body-validator.ts
-  // for the rationale. Structural body validation continues to live in
-  // verify-single.ts and is invoked separately by callers.
+test("airFamily.validateBody refuses a body the spec does not allow", () => {
   const r = airFamily.validateBody({ event_type: "dpia.completed" });
-  assert.equal(r.ok, true);
-  if (r.ok) {
-    assert.deepEqual(r.value, { event_type: "dpia.completed" });
-  }
+  assert.equal(r.ok, false);
+  assert.equal(airFamily.validateBody({ garbage: true }).ok, false);
 });
 
 test("airFamily.walkParents returns [] (AIR has no lineage walker)", () => {
