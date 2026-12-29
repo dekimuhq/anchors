@@ -63,6 +63,11 @@ export const composeAar: ComposeCallback = async (input) => {
 
   const index = buildAarChainIndex(collected);
   const walk = walkAarChain(startReceipt.id, index);
-  const warnings = walk.warnings.slice();
+  // Hard reasons are advisory here too: dropping them hid a broken chain.
+  // Stopping at the depth limit is not a missing predecessor.
+  const depthCapped = cursor !== null && hopsTaken >= AAR_DEFAULT_DEPTH_LIMIT;
+  const warnings = [...walk.warnings, ...walk.hard_invalid_reasons].filter(
+    (w) => !(depthCapped && w.endsWith("chain_prev_unresolved")),
+  );
   return warnings.length > 0 ? { ok: true, warnings } : { ok: true };
 };

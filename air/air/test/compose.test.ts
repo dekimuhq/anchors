@@ -897,3 +897,13 @@ test("composeAir ADM — non-art35_3a profile → ADM check does not fire", asyn
   assert.ok(!r.warnings?.includes("art35_3a_aer_unresolvable"));
   assert.ok(!r.warnings?.includes("art35_3a_aer_not_conformity"));
 });
+
+test("composeAir — a missing predecessor is surfaced and ok stays true", async () => {
+  const base = input(dpiaCompletedBody({ air_receipt_id: "dpia-1" }));
+  const r = await composeAir({
+    envelope: { ...base.envelope, prev: "01ARZ3NDEKTSV4RRFFQ69G5FAA" },
+    opts: { ...base.opts, resolveReceiptById: async () => null },
+  });
+  assert.equal(r.ok, true);
+  assert.ok(r.warnings?.includes("chain_prev_unresolved"), String(r.warnings));
+});
