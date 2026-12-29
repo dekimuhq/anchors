@@ -1,5 +1,15 @@
 # @dekimuhq/atr
 
+## 0.4.0
+
+### Minor Changes
+
+- fd73d37: `checkTransferValidity` now requires a TIA when the signed arrangement uses SCCs, BCRs or the UK IDTA, whatever profile the caller passes. Before, a transfer with no profile skipped the check and could read as valid.
+
+### Patch Changes
+
+- fd73d37: With `resolveReceiptById`, `verifyReceipt` now includes the chain walker's hard-invalid reasons in `warnings`. Before, only its warnings were passed through, so a broken chain showed nothing. `signature_valid` is unchanged.
+
 ## 0.3.8
 
 ### Patch Changes
