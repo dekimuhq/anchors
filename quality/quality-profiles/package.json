@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/quality-profiles",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Profile validators + body types for Anchored Quality Receipts (AQR) v1.",
   "license": "Apache-2.0",
   "type": "module",
@@ -43,7 +43,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.30.0"
+    "@dekimuhq/anchors-envelope": "^0.31.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

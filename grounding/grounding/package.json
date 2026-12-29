@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/grounding",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Anchored Grounding Receipts (AGrR) v1 — verify (default) + issue (./issue). Citation-binding + grounding-support provenance for RAG answers. Binding authoritative, score advisory.",
   "license": "Apache-2.0",
   "type": "module",
@@ -51,8 +51,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.30.0",
-    "@dekimuhq/grounding-profiles": "^0.1.6",
+    "@dekimuhq/anchors-envelope": "^0.31.0",
+    "@dekimuhq/grounding-profiles": "^0.1.7",
     "@dekimuhq/grounding-check": "^0.1.1"
   },
   "devDependencies": {
