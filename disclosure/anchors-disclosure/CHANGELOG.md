@@ -1,5 +1,12 @@
 # @dekimuhq/anchors-disclosure
 
+## 0.3.6
+
+### Patch Changes
+
+- Updated dependencies [a5097de]
+  - @dekimuhq/anchors-envelope@0.31.0
+
 ## 0.3.5
 
 ### Patch Changes

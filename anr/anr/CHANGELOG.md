@@ -1,5 +1,22 @@
 # @dekimuhq/anr-verifier changelog
 
+## 0.8.0
+
+### Minor Changes
+
+- 2d27777: BREAKING: `verifyReceipt` now checks the receipt body. A signed receipt whose body the spec does not allow is refused with `body_invalid:<errors>`, and the factory mint path refuses to issue one. Before, any object passed.
+
+  `mintAnrV2` and `mintAirV2` now throw on such a body instead of signing it.
+
+  `breach.cra.art14` phase reports are accepted: `verifyAbrBody` and `mintAbrV2` allow `notification_phase` under that profile as well as NIS2, as the ABR spec requires.
+
+### Patch Changes
+
+- Updated dependencies [a5097de]
+  - @dekimuhq/anchors-envelope@0.31.0
+  - @dekimuhq/anr-profiles@0.8.0
+  - @dekimuhq/anchors-disclosure@0.3.6
+
 ## 0.7.8
 
 ### Patch Changes

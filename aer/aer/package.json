@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/aer",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "Anchored Evaluation Receipts (AER) v1 — verify (default) + issue (./issue) for EU AI Act conformity, transparency, and evaluation receipts.",
   "license": "Apache-2.0",
   "type": "module",
@@ -51,8 +51,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.30.0",
-    "@dekimuhq/aer-profiles": "^0.3.7"
+    "@dekimuhq/anchors-envelope": "^0.31.0",
+    "@dekimuhq/aer-profiles": "^0.3.8"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

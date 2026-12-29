@@ -1,5 +1,12 @@
 # @dekimuhq/asr-profiles changelog
 
+## 0.6.8
+
+### Patch Changes
+
+- Updated dependencies [a5097de]
+  - @dekimuhq/anchors-envelope@0.31.0
+
 ## 0.6.7
 
 ### Patch Changes

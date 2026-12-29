@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.5
+
+### Patch Changes
+
+- Updated dependencies [a5097de]
+  - @dekimuhq/anchors-envelope@0.31.0
+  - @dekimuhq/action@0.7.4
+  - @dekimuhq/compliance@0.1.7
+  - @dekimuhq/grounding@0.1.7
+  - @dekimuhq/guard@0.1.7
+  - @dekimuhq/anchors@0.12.11
+  - @dekimuhq/quality@0.1.7
+  - @dekimuhq/redaction@0.1.7
+  - @dekimuhq/screening@0.1.5
+  - @dekimuhq/trace@0.2.7
+
 ## 0.2.4
 
 ### Patch Changes
