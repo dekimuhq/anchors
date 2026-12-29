@@ -1,5 +1,13 @@
 # @dekimuhq/quality
 
+## 0.1.7
+
+### Patch Changes
+
+- Updated dependencies [a5097de]
+  - @dekimuhq/anchors-envelope@0.31.0
+  - @dekimuhq/quality-profiles@0.1.7
+
 ## 0.1.6
 
 ### Patch Changes
