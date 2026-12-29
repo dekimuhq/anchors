@@ -34,9 +34,7 @@
  *     entries here are pure declarative documentation. The real event-keyed
  *     matrix is `body_tsa_mandate` (`ABR_TSA_MANDATE`), which the shared
  *     pipeline applies on every verify path (manifest, wrapper, CLI).
- *   - `body_schema` — pass-through adapter (see `body-validator.ts`). ABR
- *     body shape validation lives in `verifyAbrBody` (`verify-single.ts`)
- *     and is invoked separately by callers that hold a body in hand.
+ *   - `body_schema` — `verifyAbrBody` (see `body-validator.ts`).
  *   - `continuity: true` — ABR re-exports `issueContinuityAttestation` /
  *     `verifyContinuityAttestation` from `@dekimuhq/anchors-envelope/continuity`
  *     via `abr-issuer-kit` (continuity unification commit `dae0df4`).

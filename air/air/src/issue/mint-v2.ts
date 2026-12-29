@@ -86,6 +86,7 @@ export type { StatusListConfig, SuspensionListConfig, TsaFetcher };
 export { TsaMintError };
 
 import type { SigningKey } from "@dekimuhq/anchors-envelope/issuer";
+import { verifyAirBody } from "../verify-single.ts";
 export type { SigningKey };
 
 // ── v=2 body shape (issuer side adds field_root) ──────────────────────────────
@@ -795,6 +796,11 @@ export async function mintAirV2(input: MintAirV2Input): Promise<Envelope> {
   const { privateKey, issKey } = keyObjectFromSeed(input.signingKey.privateKey);
 
   const baseBody = buildBody(input);
+  // Never sign a body that `verifyReceipt` would refuse.
+  const checked = verifyAirBody(baseBody);
+  if (!checked.valid) {
+    throw new Error(`mintAirV2: invalid body: ${checked.errors.join(",")}`);
+  }
   const field_root = computeFieldRoot(baseBody);
   const bodyOut: AirV2BodyOut = { ...baseBody, field_root };
 

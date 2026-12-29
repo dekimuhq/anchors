@@ -122,15 +122,10 @@ test("anrFamily registers all 5 v1 profiles in spec order", () => {
   }
 });
 
-test("anrFamily.validateBody is a pass-through (real validation lives in verifyAnrBody)", () => {
-  // The manifest's body validator is intentionally permissive — see body-validator.ts
-  // for the rationale. Structural body validation continues to live in
-  // verify-single.ts and is invoked separately by callers.
+test("anrFamily.validateBody refuses a body the spec does not allow", () => {
   const r = anrFamily.validateBody({ event_type: "notice.presented" });
-  assert.equal(r.ok, true);
-  if (r.ok) {
-    assert.deepEqual(r.value, { event_type: "notice.presented" });
-  }
+  assert.equal(r.ok, false);
+  assert.equal(anrFamily.validateBody({ garbage: true }).ok, false);
 });
 
 test("anrFamily.walkParents returns [] (ANR has no lineage walker)", () => {

@@ -20,10 +20,7 @@
  *     only fires when the caller passes `opts.profile`; `body_tsa_mandate`
  *     applies the same matrix keyed on the signed `body.profile`, on every
  *     verify path (manifest, wrapper, CLI).
- *   - `body_schema` — pass-through adapter. ANR body shape validation lives
- *     in `verifyAnrBody` (`verify-single.ts`) and is invoked separately by
- *     callers that hold a body in hand. See `body-validator.ts` for the
- *     rationale.
+ *   - `body_schema` — `verifyAnrBody` (see `body-validator.ts`).
  *   - `continuity: true` — ANR emits `ar.continuity.v1` attestations via
  *     `mintContinuity`/`verifyContinuity` (continuity unification commit
  *     `dae0df4`). Pre-bound on the manifest, the `anr-issuer-kit` continuity
