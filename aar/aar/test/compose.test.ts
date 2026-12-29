@@ -45,4 +45,13 @@ describe("composeAar", () => {
     } as never);
     assert.strictEqual(r.ok, true);
   });
+
+  it("surfaces a missing predecessor as a warning and stays ok", async () => {
+    const r = await composeAar({
+      envelope: { ...issuanceEnvelope, id: "r2", prev: "r1" } as never,
+      opts: { resolveReceiptById: async () => null },
+    } as never);
+    assert.strictEqual(r.ok, true);
+    assert.ok(r.warnings?.includes("aar.chain_prev_unresolved"), String(r.warnings));
+  });
 });

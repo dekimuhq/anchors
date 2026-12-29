@@ -228,7 +228,8 @@ function findReceiptByContentHash(
  *
  * Rule 1: arrangement must be in force at transfer_window_start
  * Rule 2: no suspension effective at or before transfer_window_start
- * Rule 3: if profile mandates TIA, tia must be valid at transfer_window_start
+ * Rule 3: if the mechanism or profile mandates TIA, tia must be valid at
+ *         transfer_window_start
  * Rule 4 (warning): transfer window spans a suspension event
  */
 export function checkTransferValidity(

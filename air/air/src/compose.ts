@@ -396,8 +396,7 @@ export const composeAir: ComposeCallback = async (input) => {
       // Reached the chain head — fetch ONE MORE hop for the re-DPIA rule,
       // because `walkAirChain` reads `head.prev` from the index to validate
       // re-DPIA inheritance (`re_dpia_invalid_predecessor` HARD-invalid,
-      // `re_dpia_predecessor_missing` warning). The hard-fail is dropped
-      // by compose; the warning is the one we care about surfacing.
+      // `re_dpia_predecessor_missing` warning). Both are surfaced.
       if (projected.prev !== null && !seen.has(projected.prev)) {
         const pred = await resolve(projected.prev);
         if (pred !== null && pred !== undefined) {
@@ -438,8 +437,18 @@ export const composeAir: ComposeCallback = async (input) => {
   }
   const walk = walkAirChain(startReceipt.id, index, walkOpts);
 
-  for (const w of [...walk.warnings, ...walk.hard_invalid_reasons]) {
-    warnings.push(w);
+  warnings.push(...walk.warnings, ...walk.hard_invalid_reasons);
+  // The walker reports structural breaks as flags, not as reasons. Stopping at
+  // the depth limit is not a missing predecessor.
+  const depthCapped = cursor !== null && hopsTaken >= AIR_DEFAULT_DEPTH_LIMIT;
+  if (walk.cycle) warnings.push("chain_cycle_detected");
+  if (walk.dangling && !depthCapped) warnings.push("chain_prev_unresolved");
+  if (walk.iss_inconsistent) warnings.push("chain_issuer_inconsistent");
+  if (walk.air_receipt_id_inconsistent) {
+    warnings.push("chain_air_receipt_id_inconsistent");
+  }
+  if (walk.chain_head_not_threshold_triggered) {
+    warnings.push("chain_head_not_threshold_triggered");
   }
 
   return warnings.length > 0 ? { ok: true, warnings } : { ok: true };
