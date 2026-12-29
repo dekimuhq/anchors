@@ -14,6 +14,7 @@
 import * as crypto from "node:crypto";
 import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope } from "@dekimuhq/anchors-envelope";
+import { acrBody } from "../../../../test-support/bodies.ts";
 
 export interface MakeOpts {
   anchorLog: string | undefined;
@@ -58,7 +59,7 @@ export async function makeValidV2Receipt(
     anchor,
     sig: "",
     countersig: null,
-    body: { lawful_basis: "6(1)(a)" },
+    body: acrBody(),
   };
 
   const signed = await signEnvelope(unsigned, privateKey);

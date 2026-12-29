@@ -81,6 +81,7 @@ import { dispatchProfiles } from "./profile/dispatch.ts";
 import type { ProfileStateEntry } from "./profile/types.ts";
 import type {
   FamilyMeta,
+  BodyValidateContext,
   BodyValidateResult,
   SubjectPresenceResult,
   TsaMandateLevel,
@@ -410,7 +411,7 @@ export interface FamilyVerifyResult {
  */
 export interface FamilyVerifyPredicates<BodyType = unknown> {
   meta: FamilyMeta;
-  validateBody: (body: unknown) => BodyValidateResult<BodyType>;
+  validateBody: (body: unknown, ctx?: BodyValidateContext) => BodyValidateResult<BodyType>;
   isOwnedClaimType: (claim_type: string) => boolean;
   checkSubjectPresence: (subject: string | null | undefined, body?: unknown) => SubjectPresenceResult;
   tsaMandateLevel: (profile_id: string) => TsaMandateLevel;
@@ -787,7 +788,7 @@ export function buildVerifyReceipt<BodyType>(
     }
 
     // ── Step 9: body schema ───────────────────────────────────────────────────
-    const bodyR = validateBody(e.body);
+    const bodyR = validateBody(e.body, { claim_type: e.claim_type });
     if (!bodyR.ok) {
       out.signature_valid = false;
       out.reason = `body_invalid:${bodyR.reason}`;

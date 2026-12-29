@@ -21,6 +21,7 @@ import {
 import type { StatusListEntry, RootKeyMaterial } from "@dekimuhq/anchors-envelope/status";
 import { arrFamily } from "../../src/family.ts";
 import { canonicalize as jcsCanonicalizeRaw } from "@dekimuhq/anchors-envelope";
+import { arrBody } from "../../../../test-support/bodies.ts";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -145,7 +146,7 @@ async function buildArrEnvelope(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { erasure_target: "sha256:" + "c".repeat(64) },
+    body: arrBody(),
   };
 
   const signed = await signEnvelope(unsigned, privateKey);
@@ -282,7 +283,7 @@ test("ARR status: no_status_pointer — null credentialStatus with rootKey", asy
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { erasure_target: "sha256:" + "c".repeat(64) },
+    body: arrBody(),
   };
 
   const signed = await signEnvelope(unsigned, privateKey);

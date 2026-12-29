@@ -13,6 +13,7 @@ import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope, FamilyVerifyResult } from "@dekimuhq/anchors-envelope";
 import { verifyReceipt } from "../src/index.ts";
 import v2Fixture from "./fixtures/v2-arr-erasure.ts";
+import { arrBody } from "../../../test-support/bodies.ts";
 
 async function buildArrWithPolicy(
   claim_type: Envelope["claim_type"],
@@ -43,7 +44,7 @@ async function buildArrWithPolicy(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { target_kind: "subject", trigger: "subject_request" },
+    body: arrBody(claim_type),
     ...overrides,
   };
 

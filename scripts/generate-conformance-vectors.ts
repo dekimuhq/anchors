@@ -22,6 +22,7 @@ import {
   generateReceiptId,
 } from "@dekimuhq/anchors-envelope";
 import type { Envelope } from "@dekimuhq/anchors-envelope";
+import { acrBody, arrBody } from "../test-support/bodies.ts";
 
 // ── Fixed seed for reproducibility ──────────────────────────────────────────
 
@@ -145,23 +146,7 @@ async function makeAcrValid() {
     anchor: stubAnchor(),
     sig: "",
     countersig: null,
-    body: {
-      kind: "ar.consent.v1",
-      profile: "gdpr.art7",
-      iss: "did:web:example.com",
-      iss_key: issKey,
-      sub_commit: "sha256:" + "c".repeat(64),
-      purposes: ["sha256:" + "e".repeat(64)],
-      lawful_basis: "6(1)(a)",
-      policy_hash: "sha256:" + "d".repeat(64),
-      granted_at: FIXED_IAT,
-      prev: null,
-      field_root: "sha256:" + "f".repeat(64),
-      anchor: null,
-      sig: "",
-      countersig: null,
-      qts_attestation_hash: null,
-    },
+    body: acrBody({ granted_at: FIXED_IAT }),
   };
   const signed = await signEnvelope(unsigned, privateKey);
   return {
@@ -200,36 +185,14 @@ async function makeArrValid() {
     anchor: stubAnchor(),
     sig: "",
     countersig: null,
-    body: {
-      kind: "ar.erasure.v1",
-      profile: "gdpr.art17",
-      iss: "did:web:example.com",
-      iss_key: issKey,
-      target_kind: "subject",
+    body: arrBody("ar.erasure.v1", {
       target_commit: "sha256:" + "a".repeat(64),
       salt_epoch: "2026-01-01",
-      policy_hash: "sha256:" + "1".repeat(64),
-      policy_uri: "https://example.com/retention-policy",
-      policy_version: "2.0.0",
       trigger: "subject_request",
-      trigger_receipt: null,
+      trigger_receipt: "sha256:" + "3".repeat(64),
       event_at: FIXED_IAT,
       granted_at: FIXED_IAT,
-      effective_until: null,
-      state_snapshot: {
-        retention_status: "erased",
-        current_policy_hash: "sha256:" + "1".repeat(64),
-        hold_active: false,
-        hold_reason_commit: null,
-        anonymized: false,
-        archived: false,
-      },
-      prev: null,
-      field_root: "sha256:" + "2".repeat(64),
-      anchor: null,
-      sig: null,
-      qts_attestation_hash: null,
-    },
+    }),
   };
   const signed = await signEnvelope(unsigned, privateKey);
   return {
@@ -358,23 +321,7 @@ async function makeIatMsMismatch() {
     anchor: stubAnchor(),
     sig: "",
     countersig: null,
-    body: {
-      kind: "ar.consent.v1",
-      profile: "gdpr.art7",
-      iss: "did:web:example.com",
-      iss_key: issKey,
-      sub_commit: "sha256:" + "c".repeat(64),
-      purposes: ["sha256:" + "e".repeat(64)],
-      lawful_basis: "6(1)(a)",
-      policy_hash: "sha256:" + "d".repeat(64),
-      granted_at: FIXED_IAT,
-      prev: null,
-      field_root: "sha256:" + "f".repeat(64),
-      anchor: null,
-      sig: "",
-      countersig: null,
-      qts_attestation_hash: null,
-    },
+    body: acrBody({ granted_at: FIXED_IAT }),
   };
   const signed = await signEnvelope(unsigned, privateKey);
   return {
@@ -414,23 +361,7 @@ async function makePredicateOperatorNotAllowed() {
     predicate: {
       cat: [{ var: "subject" }, "-injected"],
     } as unknown as Envelope["predicate"],
-    body: {
-      kind: "ar.consent.v1",
-      profile: "gdpr.art7",
-      iss: "did:web:example.com",
-      iss_key: issKey,
-      sub_commit: "sha256:" + "c".repeat(64),
-      purposes: ["sha256:" + "e".repeat(64)],
-      lawful_basis: "6(1)(a)",
-      policy_hash: "sha256:" + "d".repeat(64),
-      granted_at: FIXED_IAT,
-      prev: null,
-      field_root: "sha256:" + "f".repeat(64),
-      anchor: null,
-      sig: "",
-      countersig: null,
-      qts_attestation_hash: null,
-    },
+    body: acrBody({ granted_at: FIXED_IAT }),
   };
   const signed = await signEnvelope(unsigned, privateKey);
   return {

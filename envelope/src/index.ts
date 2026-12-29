@@ -152,6 +152,7 @@ export type {
   FamilyMeta,
   FamilyCompositionConfig,
   BodyValidator,
+  BodyValidateContext,
   BodyValidateResult,
   SubjectPresence,
   SubjectPresenceResult,

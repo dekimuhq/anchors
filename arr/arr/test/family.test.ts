@@ -20,6 +20,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { arrFamily } from "../src/index.ts";
+import { validateHipaaRetentionProfile } from "@dekimuhq/arr-profiles";
+import { arrBody } from "../../../test-support/bodies.ts";
 
 // ── meta ─────────────────────────────────────────────────────────────────────
 
@@ -85,12 +87,34 @@ test("checkSubjectPresence rejects empty string", () => {
   assert.equal(r.ok, false);
 });
 
-// ── validateBody (pass-through, mirrors verifier behavior) ───────────────────
+// ── validateBody ─────────────────────────────────────────────────────────────
 
-test("validateBody narrows non-null object input", () => {
-  const body = { kind: "ar.erasure.v1", profile: "gdpr.art17" };
-  const r = arrFamily.validateBody(body);
-  assert.equal(r.ok, true);
+const reason = (body: unknown, claim_type = "ar.erasure.v1") => {
+  const r = arrFamily.validateBody(body, { claim_type });
+  return r.ok ? "ok" : r.reason;
+};
+
+test("validateBody accepts a spec body for every claim type", () => {
+  for (const t of arrFamily.meta.claim_types) assert.equal(reason(arrBody(t), t), "ok", t);
+});
+
+test("validateBody names what is wrong", () => {
+  assert.equal(reason(arrBody("ar.erasure.v1", { trigger: "subject_request" })), "trigger_receipt.required");
+  assert.equal(reason(arrBody("ar.archive.v1", { effective_until: null }), "ar.archive.v1"), "effective_until.required");
+  assert.equal(reason(arrBody("ar.erasure.v1", { event_at: "yesterday" })), "event_at.invalid");
+  assert.match(reason(arrBody(), "ar.batch.v1"), /batch_event_kind\.invalid/);
+});
+
+test("validateBody refuses profile_attributes that could overwrite a checked member", () => {
+  const body = arrBody("ar.erasure.v1", { profile_attributes: { trigger: "operator" } });
+  assert.equal(reason(body), "profile_attributes.unknown_key:trigger");
+  const bad = arrBody("ar.erasure.v1", { profile_attributes: { record_origin_at: "not a date" } });
+  assert.equal(reason(bad), "profile_attributes.record_origin_at.invalid");
+});
+
+test("validateBody refuses without a claim type", () => {
+  const r = arrFamily.validateBody(arrBody());
+  assert.equal(r.ok, false);
 });
 
 test("validateBody rejects null", () => {
@@ -122,4 +146,19 @@ test("arrFamily registers gdpr.art17.erasure-finalized + the 6 retention profile
   );
   assert.equal(arrFamily.hasProfile("arr.gdpr.art17.erasure-finalized"), true);
   assert.equal(arrFamily.hasProfile("arr.hipaa.retention"), true);
+});
+
+test("retention profiles ignore attributes placed outside profile_attributes", () => {
+  const body = arrBody("ar.expiry.v1", {
+    profile: "hipaa.retention",
+    covered_entity_commit: "x",
+    phi_categories: ["x"],
+    record_origin_at: "not a date",
+  });
+  const r = validateHipaaRetentionProfile(
+    { claim_type: "ar.expiry.v1" } as never,
+    body,
+    {} as never,
+  ) as { ok: boolean };
+  assert.equal(r.ok, false);
 });

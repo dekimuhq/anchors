@@ -12,6 +12,7 @@ import * as crypto from "node:crypto";
 import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope, JsonLogicAst } from "@dekimuhq/anchors-envelope";
 import { verifyReceipt } from "../src/index.ts";
+import { acrBody } from "../../../test-support/bodies.ts";
 
 interface SignedFixture {
   envelope: Envelope;
@@ -46,7 +47,7 @@ async function buildEnvelope(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { test: true },
+    body: acrBody(),
     ...overrides,
   };
   const signed = await signEnvelope(unsigned, privateKey);

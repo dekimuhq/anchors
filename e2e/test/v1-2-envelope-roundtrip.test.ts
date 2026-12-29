@@ -29,6 +29,7 @@ import type {
   Kind,
   Cause,
 } from "@dekimuhq/anchors-envelope";
+import { acrBody } from "../../test-support/bodies.ts";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -87,7 +88,9 @@ async function build(km: KeyMaterial, opts: BuildOpts): Promise<Envelope> {
     },
     sig: "",
     countersig: null,
-    body: opts.body,
+    body: opts.claim_type === "ar.consent.v1"
+      ? acrBody(opts.body as Record<string, unknown>)
+      : opts.body,
   };
   return signEnvelope(unsigned, km.privateKey);
 }
@@ -274,7 +277,7 @@ test("acr v1.2 — v1.1-shaped envelope (no iat_ms / kind / cause / predicate) s
     },
     sig: "",
     countersig: null,
-    body: { lawful_basis: "6(1)(a)" },
+    body: acrBody(),
   };
   const signed = await signEnvelope(v11Env, km.privateKey);
   const r = await verifyAcr(signed, { resolveKey: async () => km.pubDer });
