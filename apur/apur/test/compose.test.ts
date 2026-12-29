@@ -167,7 +167,7 @@ test("C6 — non-projectable resolved object → graceful no-op", async () => {
       resolveReceiptById: async (_id: string) => malformed,
     },
   });
-  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(result, { ok: true, warnings: ["apur.chain_prev_unresolved"] });
 });
 
 test("C7 — resolver returns null (dangling ref) → graceful no-op", async () => {
@@ -178,7 +178,7 @@ test("C7 — resolver returns null (dangling ref) → graceful no-op", async () 
       resolveReceiptById: async (_id: string) => null,
     },
   });
-  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(result, { ok: true, warnings: ["apur.chain_prev_unresolved"] });
 });
 
 test("C8 — null body on projection → graceful no-op", async () => {

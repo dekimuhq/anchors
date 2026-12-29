@@ -126,6 +126,7 @@ export const composeApur: ComposeCallback = async (input) => {
   const index = buildApurChainIndex(collected);
   const walk = walkApurChain(startReceipt.id, index);
 
-  const warnings = walk.warnings.slice();
+  // Hard reasons are advisory here too: dropping them hid a broken chain.
+  const warnings = [...walk.warnings, ...walk.hard_invalid_reasons];
   return warnings.length > 0 ? { ok: true, warnings } : { ok: true };
 };

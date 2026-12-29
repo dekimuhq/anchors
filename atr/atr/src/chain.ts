@@ -33,6 +33,9 @@ const TIA_REQUIRED_PROFILES = new Set<string>([
   "gdpr.art47.bcr_authorised",
 ]);
 
+/** SCCs, BCRs (also authorised) and the UK IDTA / addendum. */
+const TIA_REQUIRED_MECHANISM = /^(scc-|bcr-|idta-|addendum-)/;
+
 // ── Index ─────────────────────────────────────────────────────────────────────
 
 export interface AtrChainIndex {
@@ -310,9 +313,13 @@ export function checkTransferValidity(
 
   // ── Rule 3: TIA check ─────────────────────────────────────────────────────
 
-  const profileRequiresTia = TIA_REQUIRED_PROFILES.has(receipt.profile);
+  // The signed arrangement decides, so a caller that passes no profile cannot
+  // skip the check. A TIA-requiring profile still adds it.
+  const tiaRequired =
+    TIA_REQUIRED_PROFILES.has(receipt.profile) ||
+    TIA_REQUIRED_MECHANISM.test(arrangement.mechanism_version);
 
-  if (profileRequiresTia) {
+  if (tiaRequired) {
     if (transfer.tia_hash === null) {
       reasons.push("atr.tia_required");
     } else {

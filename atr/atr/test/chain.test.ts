@@ -327,3 +327,14 @@ test("transfer validity: transfer window spans suspension event → atr.transfer
   assert.equal(res.valid, true, res.reasons.join("|"));
   assert.ok(res.reasons.includes("atr.transfer_spans_suspension"));
 });
+
+test("transfer validity: an SCC arrangement requires a TIA even with no profile", () => {
+  const arr = makeArrangement({ id: "arr-1" }); // mechanism scc-2021-c-pp
+  const xfer = makeTransfer({ id: "xfer-1" });
+  const idx = buildAtrChainIndex([
+    arr,
+    { ...xfer, profile: "", body: { ...xfer.body, tia_hash: null } as AtrTransferBody },
+  ]);
+  const res = checkTransferValidity("xfer-1", idx);
+  assert.ok(res.reasons.includes("atr.tia_required"), res.reasons.join("|"));
+});
