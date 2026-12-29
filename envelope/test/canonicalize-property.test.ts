@@ -13,14 +13,20 @@ import { canonicalize } from "../src/canonicalize.ts";
 // Minimal property-test helpers
 // ---------------------------------------------------------------------------
 
-// Keys always start with a lowercase letter to avoid V8's integer-indexed
-// property promotion, which re-orders digit-only or small-integer keys before
-// string keys during JSON.stringify regardless of insertion order.
-const LETTERS = "abcdefghijklmnopqrstuvwxyz";
-function randomString(maxLen = 12): string {
-  const first = LETTERS[Math.floor(Math.random() * LETTERS.length)];
-  const rest = Math.random().toString(36).slice(2, 1 + Math.floor(Math.random() * maxLen) + 1);
-  return first + rest;
+// Key pool: array-index keys and their near-misses, non-ASCII (all already NFC),
+// an astral character (sorts by UTF-16 code unit, not code point) and plain letters.
+// Keys here are all NFC; non-NFC keys are out of scope for this file.
+const KEY_POOL = [
+  "0", "1", "9", "10", "100", "4294967294", "4294967295", "01", "-1", "1.5", "",
+  "a", "b", "Z", "_", "-", "\u00E9", "\u00F1", "\u03A9", "\u017C", "\u4E2D", "\u{1F600}", "\uFF21",
+];
+
+function pick(): string {
+  return KEY_POOL[Math.floor(Math.random() * KEY_POOL.length)]!;
+}
+
+function randomString(): string {
+  return Math.random() < 0.7 ? pick() : pick() + pick() + pick();
 }
 
 function randomScalar(): unknown {
@@ -31,17 +37,46 @@ function randomScalar(): unknown {
   return null;
 }
 
-function randomKeys(n: number): string[] {
-  const out = new Set<string>();
-  while (out.size < n) out.add(randomString(8));
-  return Array.from(out);
+function randomValue(depth: number): unknown {
+  const r = Math.random();
+  if (depth > 0 && r < 0.15) return randomObject(depth - 1);
+  if (depth > 0 && r < 0.25) return [randomValue(depth - 1), randomValue(depth - 1)];
+  // NFD input: string values come out NFC.
+  if (r < 0.3) return "e\u0301";
+  return randomScalar();
 }
 
-function randomFlatObject(maxKeys = 6): Record<string, unknown> {
-  const keys = randomKeys(1 + Math.floor(Math.random() * maxKeys));
+function randomObject(depth = 2): Record<string, unknown> {
   const obj: Record<string, unknown> = {};
-  for (const k of keys) obj[k] = randomScalar();
+  const n = 1 + Math.floor(Math.random() * 8);
+  for (let i = 0; i < n; i++) obj[randomString()] = randomValue(depth);
   return obj;
+}
+
+// The current profile, written independently of the implementation: array-index
+// keys first in numeric order, then UTF-16 code-unit order; strings NFC.
+const isIndexKey = (k: string): boolean =>
+  /^(0|[1-9][0-9]*)$/.test(k) && Number(k) <= 4294967294;
+
+function reference(value: unknown): string {
+  if (typeof value === "string") return JSON.stringify(value.normalize("NFC"));
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(reference).join(",")}]`;
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj);
+  const ordered = [
+    ...keys.filter(isIndexKey).sort((x, y) => Number(x) - Number(y)),
+    ...keys.filter((k) => !isIndexKey(k)).sort(),
+  ];
+  return `{${ordered.map((k) => `${JSON.stringify(k)}:${reference(obj[k])}`).join(",")}}`;
+}
+
+function reversed(value: unknown): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(reversed);
+  return Object.fromEntries(
+    Object.entries(value).reverse().map(([k, v]) => [k, reversed(v)]),
+  );
 }
 
 function forAll<T>(
@@ -68,59 +103,34 @@ function forAll<T>(
 
 describe("JCS canonicalize property-based tests", () => {
   it("idempotence: canonicalize(parse(canonicalize(x))) === canonicalize(x) (500 runs)", () => {
-    forAll(
-      "idempotence",
-      500,
-      () => randomFlatObject(),
-      (obj) => {
-        const first = canonicalize(obj);
-        const second = canonicalize(JSON.parse(first));
-        assert.equal(second, first);
-      },
-    );
+    forAll("idempotence", 500, () => randomObject(), (obj) => {
+      const first = canonicalize(obj);
+      assert.equal(canonicalize(JSON.parse(first)), first);
+    });
   });
 
-  it("key ordering: keys sorted by UTF-16 code unit (200 runs)", () => {
-    forAll(
-      "key ordering",
-      200,
-      () => randomFlatObject(8),
-      (obj) => {
-        const result = canonicalize(obj);
-        // Extract key order from the raw JSON string to avoid V8's integer-key
-        // reordering that Object.keys() applies after JSON.parse().
-        // Keys appear as `"<key>":` in the output; grab them in appearance order.
-        const keyPattern = /"([^"\\]*)"\s*:/g;
-        const keysInOutput: string[] = [];
-        let m: RegExpExecArray | null;
-        while ((m = keyPattern.exec(result)) !== null) {
-          keysInOutput.push(m[1]!);
-        }
-        // Verify each adjacent pair is in non-decreasing JS default sort order.
-        // JS default sort is locale-independent lexicographic (UTF-16 code unit).
-        for (let i = 1; i < keysInOutput.length; i++) {
-          const prev = keysInOutput[i - 1]!;
-          const curr = keysInOutput[i]!;
-          const cmp = prev < curr ? -1 : prev > curr ? 1 : 0;
-          assert.ok(
-            cmp <= 0,
-            `key "${prev}" should sort before "${curr}" but appears after it in: ${result}`,
-          );
-        }
-      },
-    );
+  it("matches the profile: index keys first, then UTF-16 order (500 runs)", () => {
+    forAll("profile", 500, () => randomObject(), (obj) => {
+      assert.equal(canonicalize(obj), reference(obj));
+    });
   });
 
-  it("no whitespace in output (200 runs)", () => {
-    forAll(
-      "no whitespace",
-      200,
-      () => randomFlatObject(),
-      (obj) => {
-        const result = canonicalize(obj);
-        // RFC 8785 §3.2: no insignificant whitespace
-        assert.equal(/[ \t\n\r]/.test(result), false, `found whitespace in: ${result}`);
-      },
+  it("insertion order does not change the bytes (200 runs)", () => {
+    forAll("insertion order", 200, () => randomObject(), (obj) => {
+      assert.equal(canonicalize(reversed(obj)), canonicalize(obj));
+    });
+  });
+
+  // Index keys sort first, numerically (this profile's order); all others by
+  // UTF-16 code unit, as in RFC 8785. Changing either breaks existing signatures.
+  it("pins index-key order and code-unit order", () => {
+    assert.equal(
+      canonicalize({ b: 1, "10": 2, "9": 3, "01": 4 }),
+      '{"9":3,"10":2,"01":4,"b":1}',
+    );
+    assert.equal(
+      canonicalize({ "\uFF21": 1, "\u{1F600}": 2 }),
+      '{"\u{1F600}":2,"\uFF21":1}',
     );
   });
 
