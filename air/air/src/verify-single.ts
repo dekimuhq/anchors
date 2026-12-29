@@ -3,10 +3,8 @@
  *
  * Validates the discriminated union on `body.event_type` and the cross-event
  * pinning invariants the discriminated union enforces at the type level
- * (every variant pins all non-applicable fields to `null`). Exposed for
- * callers that hold a body in hand. The envelope-v2 dispatch does not call
- * this module — single-receipt body structure is a caller-side concern, in
- * the same pattern as `@dekimuhq/abr`'s `verify-single` module.
+ * (every variant pins all non-applicable fields to `null`). The family manifest
+ * runs it in `verifyReceipt`, and `mintAirV2` runs it before signing.
  *
  * AIR is v=2 only — there is no v=1 body shape. Profile-specific validation
  * (Art. 35(3)(a) AER linkage, Art. 35(4) DPA-list reference) lives in the

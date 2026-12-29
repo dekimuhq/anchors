@@ -155,7 +155,7 @@ export interface MintAbrV2DpaNotifiedInput extends MintAbrV2Common {
   notification_hash: string;
   /** `null` when the DPA has not yet assigned a case id at submission time. */
   dpa_reference_id?: string | null;
-  /** Non-null only on the NIS2 profile (early-warning / full / final). */
+  /** Non-null only on the NIS2 and CRA profiles (early-warning / full / final). */
   notification_phase?: AbrNotificationPhase | null;
   /** Composition: AAR receipt id (`ar.attestation.v1`) for QES-signed filings (§8.2). */
   qes_aar_id?: string | null;
@@ -571,14 +571,16 @@ export async function mintAbrV2(input: MintAbrV2Input): Promise<Envelope> {
           "mintAbrV2: breach.dpa_notified requires notification_hash as `sha256:<64-hex>`",
         );
       }
-      if (input.profile === "breach.nis2.art23" && !input.notification_phase) {
+      const phased =
+        input.profile === "breach.nis2.art23" || input.profile === "breach.cra.art14";
+      if (phased && !input.notification_phase) {
         throw new Error(
-          "mintAbrV2: breach.dpa_notified under breach.nis2.art23 requires notification_phase",
+          `mintAbrV2: breach.dpa_notified under ${input.profile} requires notification_phase`,
         );
       }
-      if (input.profile !== "breach.nis2.art23" && input.notification_phase) {
+      if (!phased && input.notification_phase) {
         throw new Error(
-          "mintAbrV2: notification_phase only permitted on breach.nis2.art23 profile",
+          "mintAbrV2: notification_phase only permitted on breach.nis2.art23 and breach.cra.art14",
         );
       }
       break;

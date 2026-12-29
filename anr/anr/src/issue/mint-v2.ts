@@ -75,6 +75,7 @@ export type { StatusListConfig, SuspensionListConfig, TsaFetcher };
 export { TsaMintError };
 
 import type { SigningKey } from "@dekimuhq/anchors-envelope/issuer";
+import { verifyAnrBody } from "../verify-single.ts";
 export type { SigningKey };
 
 // ── v=2 body shape (issuer side adds field_root) ──────────────────────────────
@@ -502,6 +503,11 @@ export async function mintAnrV2(input: MintAnrV2Input): Promise<Envelope> {
   const { privateKey, issKey } = keyObjectFromSeed(input.signingKey.privateKey);
 
   const baseBody = buildBody(input);
+  // Never sign a body that `verifyReceipt` would refuse.
+  const checked = verifyAnrBody(baseBody);
+  if (!checked.valid) {
+    throw new Error(`mintAnrV2: invalid body: ${checked.errors.join(",")}`);
+  }
   const field_root = computeFieldRoot(baseBody);
   const bodyOut: AnrV2BodyOut = { ...baseBody, field_root };
 

@@ -188,10 +188,13 @@ function validateDpaNotified(b: Record<string, unknown>, errors: string[]): void
   if (b.notification_phase !== null && !isNotificationPhase(b.notification_phase)) {
     errors.push("notification_phase.invalid");
   }
-  // Profile-side rule: notification_phase is non-null only on NIS2 profile.
-  // Surfaced here so callers without the profiles pack still catch the
-  // structural drift early.
-  if (b.notification_phase !== null && b.profile !== "breach.nis2.art23") {
+  // Only the NIS2 and CRA profiles have report phases (abr/v1.md §3.3). The
+  // error code keeps its old name because callers may match on it.
+  if (
+    b.notification_phase !== null &&
+    b.profile !== "breach.nis2.art23" &&
+    b.profile !== "breach.cra.art14"
+  ) {
     errors.push("notification_phase.only_on_nis2");
   }
   if (b.qes_aar_id !== null && !isNonEmptyString(b.qes_aar_id)) {
