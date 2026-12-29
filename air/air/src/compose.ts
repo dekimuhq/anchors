@@ -64,11 +64,10 @@
  * Surfaced when the caller supplies `opts.resolveReceiptById` (envelope
  * 0.11.0+). The callback walks the envelope-`prev` chain from the
  * receipt under verification back to the chain head, builds an
- * `AirChainIndex`, then runs `walkAirChain` and collects its `warnings`
- * array (the `hard_invalid_reasons` array is intentionally ignored —
- * chain conformance hard-fail stays the responsibility of callers that
- * invoke `walkAirChain` directly; compose only surfaces *informational*
- * diagnostics, never poisons `signature_valid`):
+ * `AirChainIndex`, then runs `walkAirChain` and collects its `warnings` and
+ * `hard_invalid_reasons` as warnings. Rejecting a broken chain stays with
+ * callers that invoke `walkAirChain` directly; compose never poisons
+ * `signature_valid`:
  *
  *   - `dpia_review_overdue` — §6.2 rule 6. Most recent `dpia.completed`
  *     has `review_due_at < now` and no `dpia.reviewed` followed it.
@@ -397,8 +396,7 @@ export const composeAir: ComposeCallback = async (input) => {
       // Reached the chain head — fetch ONE MORE hop for the re-DPIA rule,
       // because `walkAirChain` reads `head.prev` from the index to validate
       // re-DPIA inheritance (`re_dpia_invalid_predecessor` HARD-invalid,
-      // `re_dpia_predecessor_missing` warning). The hard-fail is dropped
-      // by compose; the warning is the one we care about surfacing.
+      // `re_dpia_predecessor_missing` warning). Both are surfaced.
       if (projected.prev !== null && !seen.has(projected.prev)) {
         const pred = await resolve(projected.prev);
         if (pred !== null && pred !== undefined) {
@@ -416,9 +414,8 @@ export const composeAir: ComposeCallback = async (input) => {
   }
 
   // Build the index from collected hops and walk it. The walker re-traverses
-  // and applies cross-event rules; we surface only its warnings (hard-fail
-  // reasons stay the responsibility of direct `walkAirChain` callers per
-  // module docstring).
+  // and applies cross-event rules; its warnings and hard-fail reasons are both
+  // surfaced as warnings. Neither changes `signature_valid`.
   //
   // Pass `opts.tsaReferenceTime` as `now` when supplied — keeps replay /
   // historical-corpus runs deterministic. Only an EXPLICIT value is used: the
@@ -440,8 +437,18 @@ export const composeAir: ComposeCallback = async (input) => {
   }
   const walk = walkAirChain(startReceipt.id, index, walkOpts);
 
-  for (const w of walk.warnings) {
-    warnings.push(w);
+  warnings.push(...walk.warnings, ...walk.hard_invalid_reasons);
+  // The walker reports structural breaks as flags, not as reasons. Stopping at
+  // the depth limit is not a missing predecessor.
+  const depthCapped = cursor !== null && hopsTaken >= AIR_DEFAULT_DEPTH_LIMIT;
+  if (walk.cycle) warnings.push("chain_cycle_detected");
+  if (walk.dangling && !depthCapped) warnings.push("chain_prev_unresolved");
+  if (walk.iss_inconsistent) warnings.push("chain_issuer_inconsistent");
+  if (walk.air_receipt_id_inconsistent) {
+    warnings.push("chain_air_receipt_id_inconsistent");
+  }
+  if (walk.chain_head_not_threshold_triggered) {
+    warnings.push("chain_head_not_threshold_triggered");
   }
 
   return warnings.length > 0 ? { ok: true, warnings } : { ok: true };

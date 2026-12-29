@@ -33,6 +33,9 @@ const TIA_REQUIRED_PROFILES = new Set<string>([
   "gdpr.art47.bcr_authorised",
 ]);
 
+/** SCCs, BCRs (also authorised) and the UK IDTA / addendum. */
+const TIA_REQUIRED_MECHANISM = /^(scc-|bcr-|idta-|addendum-)/;
+
 // ── Index ─────────────────────────────────────────────────────────────────────
 
 export interface AtrChainIndex {
@@ -225,7 +228,8 @@ function findReceiptByContentHash(
  *
  * Rule 1: arrangement must be in force at transfer_window_start
  * Rule 2: no suspension effective at or before transfer_window_start
- * Rule 3: if profile mandates TIA, tia must be valid at transfer_window_start
+ * Rule 3: if the mechanism or profile mandates TIA, tia must be valid at
+ *         transfer_window_start
  * Rule 4 (warning): transfer window spans a suspension event
  */
 export function checkTransferValidity(
@@ -310,9 +314,13 @@ export function checkTransferValidity(
 
   // ── Rule 3: TIA check ─────────────────────────────────────────────────────
 
-  const profileRequiresTia = TIA_REQUIRED_PROFILES.has(receipt.profile);
+  // The signed arrangement decides, so a caller that passes no profile cannot
+  // skip the check. A TIA-requiring profile still adds it.
+  const tiaRequired =
+    TIA_REQUIRED_PROFILES.has(receipt.profile) ||
+    TIA_REQUIRED_MECHANISM.test(arrangement.mechanism_version);
 
-  if (profileRequiresTia) {
+  if (tiaRequired) {
     if (transfer.tia_hash === null) {
       reasons.push("atr.tia_required");
     } else {

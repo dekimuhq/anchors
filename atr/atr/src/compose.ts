@@ -13,11 +13,9 @@
  * Surfaced when the caller supplies `opts.resolveReceiptById`. The callback
  * walks the `prev` chain from the receipt under verification back to the
  * chain head, builds an `AtrChainIndex`, then runs `walkAtrArrangementChain`
- * and collects its `warnings` array. The `hard_invalid_reasons` array is
- * intentionally ignored — chain-conformance hard-fail is the responsibility
- * of direct `walkAtrArrangementChain` callers; compose only surfaces
- * informational diagnostics, never poisons `signature_valid`. Pattern mirrors
- * AIR Phase 4B-2 (`composeAir` in `air-verifier/src/compose.ts`).
+ * and collects its `warnings` and `hard_invalid_reasons` as warnings.
+ * Neither poisons `signature_valid`; rejecting a broken chain stays with direct
+ * walker callers.
  *
  * When `opts.resolveReceiptById` is absent, compose is a no-op.
  *
@@ -149,6 +147,11 @@ export const composeAtr: ComposeCallback = async (input) => {
   const index = buildAtrChainIndex(collected);
   const walk = walkAtrArrangementChain(startReceipt.id, index);
 
-  const warnings = walk.warnings.slice();
+  // Hard reasons are advisory here too: dropping them hid a broken chain.
+  // Stopping at the depth limit is not a missing predecessor.
+  const depthCapped = cursor !== null && hopsTaken >= ATR_DEFAULT_DEPTH_LIMIT;
+  const warnings = [...walk.warnings, ...walk.hard_invalid_reasons].filter(
+    (w) => !(depthCapped && w.endsWith("chain_prev_unresolved")),
+  );
   return warnings.length > 0 ? { ok: true, warnings } : { ok: true };
 };

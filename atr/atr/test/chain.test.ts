@@ -327,3 +327,28 @@ test("transfer validity: transfer window spans suspension event → atr.transfer
   assert.equal(res.valid, true, res.reasons.join("|"));
   assert.ok(res.reasons.includes("atr.transfer_spans_suspension"));
 });
+
+test("transfer validity: an SCC arrangement requires a TIA even with no profile", () => {
+  const arr = makeArrangement({ id: "arr-1" }); // mechanism scc-2021-c-pp
+  const xfer = makeTransfer({ id: "xfer-1" });
+  const idx = buildAtrChainIndex([
+    arr,
+    { ...xfer, profile: "", body: { ...xfer.body, tia_hash: null } as AtrTransferBody },
+  ]);
+  const res = checkTransferValidity("xfer-1", idx);
+  assert.ok(res.reasons.includes("atr.tia_required"), res.reasons.join("|"));
+});
+
+test("transfer validity: adequacy, DPF and derogation transfers need no TIA", () => {
+  for (const mechanism_version of ["adequacy:GB", "dpf-2023", "art49-1-a"] as const) {
+    const base = makeArrangement({ id: "arr-1" });
+    const arr = { ...base, body: { ...base.body, mechanism_version } };
+    const xfer = makeTransfer({ id: "xfer-1" });
+    const idx = buildAtrChainIndex([
+      arr,
+      { ...xfer, profile: "", body: { ...xfer.body, tia_hash: null } as AtrTransferBody },
+    ]);
+    const res = checkTransferValidity("xfer-1", idx);
+    assert.ok(!res.reasons.includes("atr.tia_required"), mechanism_version);
+  }
+});

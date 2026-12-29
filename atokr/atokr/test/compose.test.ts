@@ -53,7 +53,7 @@ test("C1 — no resolver → returns { ok: true }", async () => {
   assert.deepEqual(result, { ok: true });
 });
 
-test("C2 — resolver returns null for prev → returns { ok: true } (dangling ref)", async () => {
+test("C2 — resolver returns null for prev → warns, ok stays true (dangling ref)", async () => {
   const result = await composeAtokr({
     envelope: makeEnvelope("r-prev-missing"),
     opts: {
@@ -61,5 +61,5 @@ test("C2 — resolver returns null for prev → returns { ok: true } (dangling r
       resolveReceiptById: async (_id: string) => null,
     },
   });
-  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(result, { ok: true, warnings: ["atokr.chain_prev_unresolved"] });
 });

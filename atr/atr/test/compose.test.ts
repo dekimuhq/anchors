@@ -116,7 +116,7 @@ test("C3 — tia event → skip chain walk → returns { ok: true }", async () =
   assert.deepEqual(result, { ok: true });
 });
 
-test("C4 — resolver returns null for prev → returns { ok: true } (dangling ref)", async () => {
+test("C4 — resolver returns null for prev → warns, ok stays true (dangling ref)", async () => {
   const result = await composeAtr({
     envelope: makeEnvelope("arrangement", "r-prev-missing"),
     opts: {
@@ -124,5 +124,5 @@ test("C4 — resolver returns null for prev → returns { ok: true } (dangling r
       resolveReceiptById: async (_id: string) => null,
     },
   });
-  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(result, { ok: true, warnings: ["atr.chain_prev_unresolved"] });
 });
