@@ -15,8 +15,8 @@
  * Internal TSA-mandate upgrade (§D plan delta):
  *   - The family-level matrix declares `OPTIONAL` for every ALR event_type.
  *   - This profile, alone in v1, upgrades the requirement to
- *     `aiact.art53.gpai-training.tsa.required` when `ctx.tsa_state` is
- *     `"tsa_absent"`. Per FAMILY-CONSISTENCY.md §2 and the 10-spec batch
+ *     `aiact.art53.gpai-training.tsa.required` unless `ctx.tsa_state` is
+ *     `"tsa_verified"`. Per FAMILY-CONSISTENCY.md §2 and the 10-spec batch
  *     plan, the upgrade lives in `alr-profiles`, NOT in the verifier's
  *     `tsa-mandate.ts`.
  *
@@ -57,7 +57,9 @@ export function validateAiactArt53GpaiTraining(
     }
   });
 
-  if (ctx.tsa_state === undefined || ctx.tsa_state === "tsa_absent") {
+  // `tsa` is outside the signature, so anyone can attach a block to a genuine
+  // receipt: only a verified token satisfies the requirement.
+  if (ctx.tsa_state !== "tsa_verified") {
     errors.push("aiact.art53.gpai-training.tsa.required");
   }
 

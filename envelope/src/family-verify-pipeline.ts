@@ -16,7 +16,7 @@
  *   4. Status-list slot gate                         — manifest.meta.status_list_slot
  *      (null → credentialStatus MUST be absent; non-null → credentialStatus OK)
  *   5. Key resolution + signature verification       — opts.resolveKey + verifyEnvelopeSignature
- *   6. Trusted-log allowlist (opt-in)                — opts.trustedLogs
+ *   6. Anchor-log URL filter (opt-in, unsigned field) — opts.trustedLogs
  *   7. v1.2 iat_ms + predicate                      — checkIatMs + checkPredicate
  *   8. Policy field matrix                           — validatePolicyFields
  *   9. Body schema                                   — manifest.validateBody
@@ -145,9 +145,14 @@ export interface FamilyVerifyOptions {
   resolveSig2Key?: (envelope: unknown) => Promise<Uint8Array | null | undefined> | Uint8Array | null | undefined;
 
   /**
-   * Optional exact-match set of trusted anchor-log URLs. When set, any receipt
-   * whose `anchor.log` is not in the set (or is missing) returns
+   * Optional exact-match set of anchor-log URLs. When set, any receipt whose
+   * `anchor.log` is not in the set (or is missing) returns
    * `{ signature_valid: false, reason: "untrusted_log" }`.
+   *
+   * NOT a security control: `anchor` is outside the signature and log inclusion
+   * is not verified here, so anyone holding a receipt can rewrite `anchor.log`
+   * to a listed URL. Use it only to filter receipts from a source you already
+   * trust.
    */
   trustedLogs?: ReadonlySet<string>;
 
@@ -201,7 +206,7 @@ export interface FamilyVerifyOptions {
 
   /**
    * Optional issuer-trust dispatch. When defined, the pipeline calls it
-   * between Step 5 (key resolution) and Step 6 (trusted-log allowlist).
+   * between Step 5 (key resolution) and Step 6 (anchor-log URL filter).
    * Maps the 5-outcome `IssuerTrustResult` onto `signature_valid` + the
    * `trust_outcome` / `trust_reason` / `trusted_issuer_record` result fields.
    *
@@ -741,7 +746,7 @@ export function buildVerifyReceipt<BodyType>(
       return out;
     }
 
-    // ── Step 6: trusted-log allowlist ─────────────────────────────────────────
+    // ── Step 6: anchor-log URL filter (unsigned) ─────────────────────────────────────────
     if (opts.trustedLogs) {
       const logUrl = e.anchor?.log;
       if (logUrl === undefined || !opts.trustedLogs.has(logUrl)) {

@@ -5,8 +5,8 @@
  * `ALR | (any) | OPTIONAL | Lineage; no regulatory clock`.
  *
  * All four ALR event types are OPTIONAL at the verifier base level in v1.
- * The `aiact.art53.gpai-training` profile MAY internally upgrade TSA to
- * RECOMMENDED — that enforcement lives in `@dekimuhq/alr-profiles`, not
+ * The `aiact.art53.gpai-training` profile requires a verified TSA
+ * (advisory, reported in `profile_state`) — that enforcement lives in `@dekimuhq/alr-profiles`, not
  * here, per spec §4.5 and the §D pattern in the 10-spec batch plan.
  *
  * `applyAlrTsaMandate` is kept as scaffolding so any v1.1 tightening lands
