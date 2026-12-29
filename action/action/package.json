@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/action",
-  "version": "0.7.2",
+  "version": "0.7.3",
   "description": "Anchored Action Receipts (AActR) v1 — verify (default) + issue (./issue) for autonomous Hub-automation action receipts.",
   "license": "Apache-2.0",
   "type": "module",
@@ -51,8 +51,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.29.0",
-    "@dekimuhq/action-profiles": "^0.7.2"
+    "@dekimuhq/anchors-envelope": "^0.30.0",
+    "@dekimuhq/action-profiles": "^0.7.3"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
