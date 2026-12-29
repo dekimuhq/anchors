@@ -1603,3 +1603,27 @@ test("§14 an exp without a timezone is unreadable (it would differ per machine)
   }
   assert.equal((await verifyWithExp("2999-01-01T00:00:00+02:00")).signature_valid, true);
 });
+
+// §14 — closed v1.2 enums: a validly signed receipt with an undefined value
+
+for (const [overrides, reason] of [
+  [{ kind: "opinion" }, "kind_invalid"],
+  [{ kind: 1 }, "kind_invalid"],
+  [{ cause: "because" }, "cause_invalid"],
+  [{ cause: "" }, "cause_invalid"],
+] as const) {
+  test(`§14 ${JSON.stringify(overrides)} → ${reason}`, async () => {
+    const e = await signedEnvelope(overrides as unknown as Partial<Envelope>);
+    const r = await buildVerifyReceipt(makeAlrPredicates())(e, { resolveKey: okResolver });
+    assert.strictEqual(r.signature_valid, false);
+    assert.strictEqual(r.reason, reason);
+  });
+}
+
+test("§14 null and defined values stay valid", async () => {
+  for (const overrides of [{ kind: null, cause: null }, { kind: "decision", cause: "breach" }] as const) {
+    const e = await signedEnvelope(overrides);
+    const r = await buildVerifyReceipt(makeAlrPredicates())(e, { resolveKey: okResolver });
+    assert.strictEqual(r.signature_valid, true);
+  }
+});
