@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/air",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Anchored Impact-Assessment Receipts (AIR) v1 — verify (default) + issue (./issue) for GDPR Art. 35 DPIA receipts.",
   "license": "Apache-2.0",
   "type": "module",
