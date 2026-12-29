@@ -84,6 +84,16 @@ test("aiact.art53.gpai-training: TSA upgrade — ctx.tsa_state undefined also re
   assert.ok(out.errors.includes("aiact.art53.gpai-training.tsa.required"));
 });
 
+test("aiact.art53.gpai-training: TSA present but unverified rejected", () => {
+  for (const tsa_state of ["tsa_malformed", "tsa_drift_exceeded"] as const) {
+    const out = validateAiactArt53GpaiTraining(
+      derived([parent("https://datasets.example/d1")]),
+      { tsa_state },
+    );
+    assert.ok(out.errors.includes("aiact.art53.gpai-training.tsa.required"), tsa_state);
+  }
+});
+
 test("aiact.art53.gpai-training: forked_from rejected (event_type allowlist)", () => {
   const body: AlrBody = {
     profile: AIACT_ART53_GPAI_TRAINING_PROFILE_ID,
