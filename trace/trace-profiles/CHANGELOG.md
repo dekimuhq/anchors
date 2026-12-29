@@ -1,5 +1,13 @@
 # @dekimuhq/trace-profiles
 
+## 0.2.6
+
+### Patch Changes
+
+- Updated dependencies [3482cc3]
+- Updated dependencies [a0a3c02]
+  - @dekimuhq/anchors-envelope@0.30.0
+
 ## 0.2.5
 
 ### Patch Changes

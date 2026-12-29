@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/trace",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Anchored Agent-Trace Receipts (AgTR) v1 — verify (default) + issue (./issue). Execution provenance, not verified behavior.",
   "license": "Apache-2.0",
   "type": "module",
@@ -49,9 +49,9 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-disclosure": "^0.3.4",
-    "@dekimuhq/anchors-envelope": "^0.29.0",
-    "@dekimuhq/trace-profiles": "^0.2.5"
+    "@dekimuhq/anchors-disclosure": "^0.3.5",
+    "@dekimuhq/anchors-envelope": "^0.30.0",
+    "@dekimuhq/trace-profiles": "^0.2.6"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

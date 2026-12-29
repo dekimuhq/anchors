@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/quality",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Anchored Quality Receipts (AQR) v1 — verify (default) + issue (./issue). Evaluation provenance, not truth.",
   "license": "Apache-2.0",
   "type": "module",
@@ -49,8 +49,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.29.0",
-    "@dekimuhq/quality-profiles": "^0.1.5"
+    "@dekimuhq/anchors-envelope": "^0.30.0",
+    "@dekimuhq/quality-profiles": "^0.1.6"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
