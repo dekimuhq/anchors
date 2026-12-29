@@ -34,6 +34,7 @@
  * Phase A.2 Task 1.6.
  */
 
+import { KIND_VALUES, CAUSE_VALUES } from "./envelope-types.ts";
 import { parseExp } from "./expiry.ts";
 import {
   signEnvelope,
@@ -331,6 +332,15 @@ export function buildMintV2<BodyType>(
           `mintV2 (${meta.acronym}): sig2.mlDsa requires a ${MLDSA65_SEED_BYTES}-byte seed and ${MLDSA65_PUBKEY_BYTES}-byte publicKeyRaw`,
         );
       }
+    }
+
+    // Never mint a `kind` / `cause` the verify pipeline rejects. The types do
+    // not hold for callers that pass plain strings.
+    if (input.kind != null && !(KIND_VALUES as readonly string[]).includes(input.kind)) {
+      throw new Error(`mintV2 (${meta.acronym}): kind "${String(input.kind)}" is not defined`);
+    }
+    if (input.cause != null && !(CAUSE_VALUES as readonly string[]).includes(input.cause)) {
+      throw new Error(`mintV2 (${meta.acronym}): cause "${String(input.cause)}" is not defined`);
     }
 
     // sig_min_alg satisfiability — never mint a receipt that fails its own
