@@ -55,6 +55,7 @@ import {
   isSupportedSigAlg,
   SIG_ALG_RANK,
 } from "./envelope.ts";
+import { KIND_VALUES, CAUSE_VALUES } from "./envelope-types.ts";
 import { isExpired } from "./expiry.ts";
 import { base64UrlDecode } from "./base64url.ts";
 import {
@@ -489,6 +490,11 @@ function appendWarnings(out: FamilyVerifyResult, ws: readonly string[]): void {
 
 // ── Builder ──────────────────────────────────────────────────────────────────
 
+const CLOSED_ENUMS: readonly (readonly ["kind" | "cause", readonly string[]])[] = [
+  ["kind", KIND_VALUES],
+  ["cause", CAUSE_VALUES],
+];
+
 /**
  * Build a `verifyReceipt` function from a predicate bundle.
  *
@@ -525,6 +531,15 @@ export function buildVerifyReceipt<BodyType>(
     }
 
     const e = receipt as unknown as Envelope;
+
+    // ── Step 1b: closed v1.2 enums ───────────────────────────────────────────
+    // A signature only proves who wrote the value, not that the format defines it.
+    for (const [field, allowed] of CLOSED_ENUMS) {
+      const value: unknown = e[field];
+      if (value !== undefined && value !== null && !allowed.includes(value as string)) {
+        return { envelope_version: 2, signature_valid: false, reason: `${field}_invalid` };
+      }
+    }
 
     // ── Step 2: global claim_type ownership ──────────────────────────────────
     if (!isKnownClaimType(e.claim_type)) {
