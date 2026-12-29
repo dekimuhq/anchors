@@ -23,9 +23,9 @@
     "@dekimuhq/abr-profiles": "^0.8.0",
     "@dekimuhq/asr": "^0.6.8",
     "@dekimuhq/asr-profiles": "^0.6.8",
-    "@dekimuhq/air": "^0.8.0",
+    "@dekimuhq/air": "^0.8.1",
     "@dekimuhq/air-profiles": "^0.8.0",
-    "@dekimuhq/anchors": "^0.12.11",
+    "@dekimuhq/anchors": "^0.12.12",
     "@dekimuhq/anchors-federation": "^0.1.11"
   },
   "devDependencies": {

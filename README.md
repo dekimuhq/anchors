@@ -44,20 +44,20 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/abr-profiles` | [`abr/abr-profiles`](abr/abr-profiles) | 0.8.0 |
 | `@dekimuhq/asr` | [`asr/asr`](asr/asr) | 0.6.8 |
 | `@dekimuhq/asr-profiles` | [`asr/asr-profiles`](asr/asr-profiles) | 0.6.8 |
-| `@dekimuhq/air` | [`air/air`](air/air) | 0.8.0 |
+| `@dekimuhq/air` | [`air/air`](air/air) | 0.8.1 |
 | `@dekimuhq/air-profiles` | [`air/air-profiles`](air/air-profiles) | 0.8.0 |
 | `@dekimuhq/arr` | [`arr/arr`](arr/arr) | 0.11.0 |
 | `@dekimuhq/arr-profiles` | [`arr/arr-profiles`](arr/arr-profiles) | 0.11.0 |
-| `@dekimuhq/atokr` | [`atokr/atokr`](atokr/atokr) | 0.3.8 |
+| `@dekimuhq/atokr` | [`atokr/atokr`](atokr/atokr) | 0.3.9 |
 | `@dekimuhq/atokr-profiles` | [`atokr/atokr-profiles`](atokr/atokr-profiles) | 0.3.8 |
 | `@dekimuhq/adr` | [`adr/adr`](adr/adr) | 0.6.4 |
 | `@dekimuhq/adr-profiles` | [`adr/adr-profiles`](adr/adr-profiles) | 0.6.4 |
-| `@dekimuhq/aar` | [`aar/aar`](aar/aar) | 0.4.9 |
+| `@dekimuhq/aar` | [`aar/aar`](aar/aar) | 0.4.10 |
 | `@dekimuhq/aar-profiles` | [`aar/aar-profiles`](aar/aar-profiles) | 0.4.9 |
 | `@dekimuhq/aar-tsl` | [`aar/aar-tsl`](aar/aar-tsl) | 0.3.5 |
-| `@dekimuhq/atr` | [`atr/atr`](atr/atr) | 0.3.8 |
+| `@dekimuhq/atr` | [`atr/atr`](atr/atr) | 0.4.0 |
 | `@dekimuhq/atr-profiles` | [`atr/atr-profiles`](atr/atr-profiles) | 0.3.8 |
-| `@dekimuhq/apur` | [`apur/apur`](apur/apur) | 0.3.8 |
+| `@dekimuhq/apur` | [`apur/apur`](apur/apur) | 0.3.9 |
 | `@dekimuhq/apur-profiles` | [`apur/apur-profiles`](apur/apur-profiles) | 0.3.8 |
 | `@dekimuhq/aer` | [`aer/aer`](aer/aer) | 0.3.8 |
 | `@dekimuhq/aer-profiles` | [`aer/aer-profiles`](aer/aer-profiles) | 0.3.8 |
@@ -82,7 +82,7 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/did-web-resolver` | [`did-web-resolver`](did-web-resolver) | 0.5.1 |
 | `@dekimuhq/anchors-trusted-issuers` | [`trusted-issuers`](trusted-issuers) | 2.1.4 |
 | `@dekimuhq/anchors-federation` | [`federation`](federation) | 0.1.11 |
-| `@dekimuhq/anchors` | [`meta`](meta) | 0.12.11 |
+| `@dekimuhq/anchors` | [`meta`](meta) | 0.12.12 |
 | `@dekimuhq/anchors-cli` | [`cli`](cli) | 0.2.5 |
 
 `anchor-contracts` and `e2e` are private workspaces and are not published. `templates/` holds scaffolds for new family members and sits outside the workspace list.

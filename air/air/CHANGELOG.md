@@ -1,5 +1,11 @@
 # @dekimuhq/air-verifier
 
+## 0.8.1
+
+### Patch Changes
+
+- fd73d37: With `resolveReceiptById`, `verifyReceipt` now includes the chain walker's hard-invalid reasons in `warnings`. Before, only its warnings were passed through, so a broken chain showed nothing. `signature_valid` is unchanged.
+
 ## 0.8.0
 
 ### Minor Changes

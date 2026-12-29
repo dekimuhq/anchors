@@ -1,3 +1,15 @@
+## 0.12.12
+
+### Patch Changes
+
+- Updated dependencies [fd73d37]
+- Updated dependencies [fd73d37]
+  - @dekimuhq/atr@0.4.0
+  - @dekimuhq/aar@0.4.10
+  - @dekimuhq/air@0.8.1
+  - @dekimuhq/apur@0.3.9
+  - @dekimuhq/atokr@0.3.9
+
 ## 0.12.11
 
 ### Patch Changes
