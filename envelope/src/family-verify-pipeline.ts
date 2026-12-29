@@ -10,6 +10,7 @@
  * Pipeline order (matches APR `envelope-v2.ts` for byte-equal migration in Phase 4):
  *
  *   1. Unknown field rejection                       — rejectUnknownFields
+ *  1b. Closed v1.2 enums                             — kind / cause
  *   2. Global claim_type ownership                   — isKnownClaimType
  *   3. Family claim_type ownership                   — manifest.isOwnedClaimType
  *   4. Status-list slot gate                         — manifest.meta.status_list_slot
