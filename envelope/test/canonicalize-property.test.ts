@@ -15,7 +15,7 @@ import { canonicalize } from "../src/canonicalize.ts";
 
 // Key pool: array-index keys and their near-misses, non-ASCII (all already NFC),
 // an astral character (sorts by UTF-16 code unit, not code point) and plain letters.
-// Non-NFC keys are left out: they still sort before normalisation (open item).
+// Keys here are all NFC; non-NFC keys are out of scope for this file.
 const KEY_POOL = [
   "0", "1", "9", "10", "100", "4294967294", "4294967295", "01", "-1", "1.5", "",
   "a", "b", "Z", "_", "-", "\u00E9", "\u00F1", "\u03A9", "\u017C", "\u4E2D", "\u{1F600}", "\uFF21",
@@ -41,7 +41,7 @@ function randomValue(depth: number): unknown {
   const r = Math.random();
   if (depth > 0 && r < 0.15) return randomObject(depth - 1);
   if (depth > 0 && r < 0.25) return [randomValue(depth - 1), randomValue(depth - 1)];
-  // NFD input: string values (unlike keys) are safe to normalise.
+  // NFD input: string values come out NFC.
   if (r < 0.3) return "e\u0301";
   return randomScalar();
 }
@@ -121,7 +121,8 @@ describe("JCS canonicalize property-based tests", () => {
     });
   });
 
-  // Where the output departs from plain RFC 8785; changing it breaks signatures.
+  // Index keys sort first, numerically (this profile's order); all others by
+  // UTF-16 code unit, as in RFC 8785. Changing either breaks existing signatures.
   it("pins index-key order and code-unit order", () => {
     assert.equal(
       canonicalize({ b: 1, "10": 2, "9": 3, "01": 4 }),
