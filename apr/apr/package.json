@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/apr",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Agent Provenance Receipts (APR) v1 — verify (default) + issue (./issue) for agent action provenance anchoring.",
   "license": "Apache-2.0",
   "type": "module",
@@ -50,7 +50,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.29.0"
+    "@dekimuhq/anchors-envelope": "^0.30.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

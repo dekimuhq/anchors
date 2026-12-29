@@ -1,5 +1,18 @@
 # Changelog — `@dekimuhq/anchors-envelope`
 
+## 0.30.0
+
+### Minor Changes
+
+- 3482cc3: The family verify pipeline now rejects a receipt whose `kind` or `cause` is not one the envelope format defines (`kind_invalid`, `cause_invalid`), even when its signature is valid. Receipts that omit the fields or set them to `null` verify as before. Minting with such a value now throws. A value added to either enum later is rejected by verifiers older than the release that adds it.
+
+### Patch Changes
+
+- a0a3c02: `aiact.art53.gpai-training` now requires `tsa_verified`; a present but unverified
+  `tsa` block no longer satisfies it (GHSA-gr8f-jpq3-c3rr). `trustedLogs` is
+  documented as a filter on an unsigned field, not a security control.
+  `logStatus` now documents that the caller must bind `incl.leaf` to the receipt.
+
 ## 0.29.0
 
 ### Minor Changes
