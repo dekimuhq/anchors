@@ -10,6 +10,7 @@
 import * as crypto from "node:crypto";
 import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope } from "@dekimuhq/anchors-envelope";
+import { arrBody } from "../../../../test-support/bodies.ts";
 
 const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
 
@@ -36,7 +37,7 @@ const unsigned: Envelope = {
   anchor: null as unknown as Envelope["anchor"], // anchor is null before log submission
   sig: "",
   countersig: null,
-  body: { target_kind: "subject", trigger: "subject_request" },
+  body: arrBody(),
 };
 
 // Top-level await is fine — file loads as ESM in Node 22+.

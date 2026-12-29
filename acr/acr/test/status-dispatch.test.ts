@@ -24,6 +24,7 @@ import { InMemoryStatusCache } from "@dekimuhq/anchors-envelope/status";
 import type { RootKeyMaterial } from "@dekimuhq/anchors-envelope/status";
 import { acrFamily } from "../src/family.ts";
 import { makeSignedStatusList } from "../../../envelope/test/status/_make-signed-list.mts";
+import { acrBody } from "../../../test-support/bodies.ts";
 
 interface BuildOpts {
   credentialStatus?: CredentialStatus | null;
@@ -55,7 +56,7 @@ async function buildAcrEnvelope(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { lawful_basis: "6(1)(a)", purposes: ["test"] },
+    body: acrBody(),
   };
   const signed = await signEnvelope(unsigned, privateKey);
   return { envelope: signed, publicKey: new Uint8Array(pkDer) };

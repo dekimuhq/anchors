@@ -16,6 +16,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { acrFamily } from "../src/index.ts";
+import { acrBody } from "../../../test-support/bodies.ts";
 
 // ── meta ─────────────────────────────────────────────────────────────────────
 
@@ -75,12 +76,22 @@ test("checkSubjectPresence rejects empty string", () => {
   assert.equal(r.ok, false);
 });
 
-// ── validateBody (pass-through, mirrors verifier behavior) ───────────────────
+// ── validateBody ─────────────────────────────────────────────────────────────
 
-test("validateBody narrows non-null object input", () => {
-  const body = { kind: "ar.consent.v1", profile: "gdpr.art7" };
-  const r = acrFamily.validateBody(body);
-  assert.equal(r.ok, true);
+test("validateBody accepts a spec body, with or without qts_attestation_hash", () => {
+  assert.equal(acrFamily.validateBody(acrBody()).ok, true);
+  assert.equal(acrFamily.validateBody(acrBody({ qts_attestation_hash: undefined })).ok, true);
+});
+
+test("validateBody names what is wrong", () => {
+  const reason = (body: unknown) => {
+    const r = acrFamily.validateBody(body);
+    return r.ok ? "ok" : r.reason;
+  };
+  assert.equal(reason({ ...acrBody(), field_root: "sha256:" + "0".repeat(64) }), "field_root.mismatch");
+  assert.equal(reason({ ...acrBody(), purposes: [] }), "purposes.invalid");
+  assert.equal(reason(acrBody({ profile: "made.up" })), "profile.unregistered");
+  assert.equal(reason(acrBody({ granted_at: "2026-05-25" })), "granted_at.invalid");
 });
 
 test("validateBody rejects null", () => {

@@ -36,6 +36,7 @@ import {
   makeIssuerFixture,
   multiIssuerFetcher,
 } from "./_helpers/manifest-issuer.ts";
+import { acrBody } from "../../test-support/bodies.ts";
 
 const TRUSTED_LOG = "https://verify.dekimu.com/acr/v1";
 
@@ -130,7 +131,7 @@ async function mintAcrReceipt(
     },
     sig: "",
     countersig: null,
-    body: { lawful_basis: "6(1)(a)" },
+    body: acrBody(),
   };
 
   const signed = await signEnvelope(unsigned, privateKey);

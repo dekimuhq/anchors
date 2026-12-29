@@ -14,6 +14,7 @@ import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope, FamilyVerifyResult } from "@dekimuhq/anchors-envelope";
 import { verifyReceipt } from "../src/index.ts";
 import v2Fixture from "./fixtures/v2-acr-consent.ts";
+import { acrBody } from "../../../test-support/bodies.ts";
 
 /** Build a signed v=2 ACR consent envelope with policy_* overrides. */
 async function buildAcrWithPolicy(
@@ -44,7 +45,7 @@ async function buildAcrWithPolicy(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { lawful_basis: "6(1)(a)", purposes: ["test"] },
+    body: acrBody(),
     ...overrides,
   };
 

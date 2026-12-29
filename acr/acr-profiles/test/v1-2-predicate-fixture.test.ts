@@ -27,6 +27,7 @@ import {
 } from "@dekimuhq/anchors-envelope";
 import type { Envelope, JsonLogicAst, FamilyVerifyResult } from "@dekimuhq/anchors-envelope";
 import { verifyReceipt } from "@dekimuhq/acr";
+import { acrBody } from "../../../test-support/bodies.ts";
 
 // ── Spec §5.5 Example 1 predicate ─────────────────────────────────────────────
 //
@@ -93,7 +94,7 @@ async function buildEnvelope(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: body as unknown,
+    body: acrBody(body as unknown as Record<string, unknown>),
   };
   const signed = await signEnvelope(unsigned, privateKey);
   return { envelope: signed, publicKey: new Uint8Array(pkDer) };
@@ -195,7 +196,7 @@ test("ACR v1.1-compat: envelope without v1.2 fields verifies cleanly", async () 
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { compat: true },
+    body: acrBody({ compat: true }),
   };
   const signed = await signEnvelope(unsigned, privateKey);
 

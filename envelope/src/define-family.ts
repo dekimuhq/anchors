@@ -76,7 +76,12 @@ export type TsaMandateLevel = "mandatory" | "recommended" | "optional";
  * Implementations MUST be pure (no I/O) and total (never throw).
  */
 export interface BodyValidator<BodyType> {
-  validate: (body: unknown) => BodyValidateResult<BodyType>;
+  validate: (body: unknown, ctx?: BodyValidateContext) => BodyValidateResult<BodyType>;
+}
+
+/** Signed envelope fields that body rules may depend on. */
+export interface BodyValidateContext {
+  readonly claim_type: string;
 }
 
 /** Result of a body validation pass. */
@@ -292,7 +297,7 @@ export interface FamilyManifest<BodyType = unknown> {
   readonly meta: FamilyMeta;
 
   /** Validate a body against the family's body schema. Never throws. */
-  validateBody(body: unknown): BodyValidateResult<BodyType>;
+  validateBody(body: unknown, ctx?: BodyValidateContext): BodyValidateResult<BodyType>;
 
   /** Return `true` iff `claim_type` is one of the family's owned discriminators. */
   isOwnedClaimType(claim_type: string): boolean;
@@ -557,9 +562,12 @@ export function defineFamily<BodyType = unknown>(
   const subjectRule = def.subject_presence;
 
   // ── Manifest helpers ──────────────────────────────────────────────────────
-  function validateBody(body: unknown): BodyValidateResult<BodyType> {
+  function validateBody(
+    body: unknown,
+    ctx?: BodyValidateContext,
+  ): BodyValidateResult<BodyType> {
     try {
-      return bodySchema.validate(body);
+      return bodySchema.validate(body, ctx);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       return { ok: false, reason: `body_validator_threw:${msg}` };

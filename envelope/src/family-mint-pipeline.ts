@@ -9,12 +9,12 @@
  * Pipeline order:
  *
  *   1. Private-key length gate (non-32-byte seed → throw immediately)
- *   2. Body schema validation (fail fast — before any crypto work)
- *   3. Subject presence pre-check (enforce family rule at mint time)
- *   4. claim_type selection:
+ *   2. Subject presence pre-check (enforce family rule at mint time)
+ *   3. claim_type selection:
  *        single owned → auto-selected
  *        multi-owned + input.claim_type provided → validate ownership
  *        multi-owned + input.claim_type absent → throw
+ *   4. Body schema validation (after claim_type: body rules may depend on it)
  *   5. Build unsigned Envelope shape (ULID id, ISO iat, derived iss_key)
  *   6. Optional credentialStatus attach (BEFORE signing — signed-in field)
  *   7. Sign (signEnvelope via the Ed25519 private seed)
@@ -62,6 +62,7 @@ import type { Envelope, AnchorProof, Kind, Cause, SigAlg } from "./envelope-type
 import type { JsonLogicAst } from "./jsonlogic-types.ts";
 import type {
   FamilyMeta,
+  BodyValidateContext,
   BodyValidateResult,
   SubjectPresenceResult,
 } from "./define-family.ts";
@@ -254,7 +255,7 @@ export interface FamilyMintV2Input {
  */
 export interface FamilyMintPredicates<BodyType = unknown> {
   meta: FamilyMeta;
-  validateBody: (body: unknown) => BodyValidateResult<BodyType>;
+  validateBody: (body: unknown, ctx?: BodyValidateContext) => BodyValidateResult<BodyType>;
   checkSubjectPresence: (subject: string | null | undefined, body?: unknown) => SubjectPresenceResult;
   isOwnedClaimType: (claim_type: string) => boolean;
 }
@@ -356,14 +357,6 @@ export function buildMintV2<BodyType>(
       }
     }
 
-    // ── Step 2: body schema validation (fail fast) ────────────────────────────
-    const bodyR = validateBody(input.body);
-    if (!bodyR.ok) {
-      throw new Error(
-        `mintV2 (${meta.acronym}): body invalid — ${bodyR.reason}`,
-      );
-    }
-
     // ── Step 3: subject presence pre-check ────────────────────────────────────
     const subjR = checkSubjectPresence(input.subject, input.body);
     if (!subjR.ok) {
@@ -391,6 +384,14 @@ export function buildMintV2<BodyType>(
         );
       }
       resolvedClaimType = input.claim_type as ClaimType;
+    }
+
+    // ── Step 4b: body schema ──
+    const bodyR = validateBody(input.body, { claim_type: resolvedClaimType });
+    if (!bodyR.ok) {
+      throw new Error(
+        `mintV2 (${meta.acronym}): body invalid — ${bodyR.reason}`,
+      );
     }
 
     // ── Step 5: build unsigned envelope ──────────────────────────────────────

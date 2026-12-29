@@ -15,6 +15,7 @@ import { InMemoryStatusCache } from "@dekimuhq/anchors-envelope/status";
 import type { RootKeyMaterial } from "@dekimuhq/anchors-envelope/status";
 import { arrFamily } from "../src/family.ts";
 import { makeSignedStatusList } from "../../../envelope/test/status/_make-signed-list.mts";
+import { arrBody } from "../../../test-support/bodies.ts";
 
 async function buildArrEnvelope(opts: {
   credentialStatus?: CredentialStatus | null;
@@ -41,7 +42,7 @@ async function buildArrEnvelope(opts: {
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { rights: ["art_17"], lawful_basis_termination: "withdrawal" },
+    body: arrBody(),
   };
   const signed = await signEnvelope(unsigned, privateKey);
   return { envelope: signed, publicKey: new Uint8Array(pkDer) };
