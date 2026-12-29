@@ -206,7 +206,7 @@ export interface FamilyVerifyOptions {
 
   /**
    * Optional issuer-trust dispatch. When defined, the pipeline calls it
-   * between Step 5 (key resolution) and Step 6 (trusted-log allowlist).
+   * between Step 5 (key resolution) and Step 6 (anchor-log URL filter).
    * Maps the 5-outcome `IssuerTrustResult` onto `signature_valid` + the
    * `trust_outcome` / `trust_reason` / `trusted_issuer_record` result fields.
    *
@@ -746,7 +746,7 @@ export function buildVerifyReceipt<BodyType>(
       return out;
     }
 
-    // ── Step 6: trusted-log allowlist ─────────────────────────────────────────
+    // ── Step 6: anchor-log URL filter (unsigned) ─────────────────────────────────────────
     if (opts.trustedLogs) {
       const logUrl = e.anchor?.log;
       if (logUrl === undefined || !opts.trustedLogs.has(logUrl)) {

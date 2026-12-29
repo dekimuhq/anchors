@@ -29,6 +29,10 @@ export function verifyInclusion(
  * Tri-state log status. With `logKeys`, a present-but-invalid block is HARD-fail (`incl_invalid`);
  * callers MUST treat `incl_invalid` as a verification failure, never a silent pass.
  * Without keys, the block is reported as-is (caller cannot cryptographically confirm it).
+ *
+ * `incl` is outside the signature and this function never sees the receipt: a proof
+ * copied from another receipt verifies. Callers MUST check that `incl.leaf` equals
+ * `leafHash(receipt)` before treating any `logged_*` state as being about that receipt.
  */
 export function logStatus(
   incl: InclBlock | undefined,
