@@ -141,7 +141,7 @@ function snapshotErrors(v: unknown, errors: string[]): void {
     !isOneOf(STATUSES, v.retention_status) ||
     !isHash(v.current_policy_hash) ||
     typeof v.hold_active !== "boolean" ||
-    (v.hold_reason_commit !== null && typeof v.hold_reason_commit !== "string") ||
+    (v.hold_reason_commit !== null && !isHash(v.hold_reason_commit)) ||
     typeof v.anonymized !== "boolean" ||
     typeof v.archived !== "boolean"
   ) {

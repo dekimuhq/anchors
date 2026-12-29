@@ -9,12 +9,12 @@
  * Pipeline order:
  *
  *   1. Private-key length gate (non-32-byte seed → throw immediately)
- *   2. Body schema validation (fail fast — before any crypto work)
- *   3. Subject presence pre-check (enforce family rule at mint time)
- *   4. claim_type selection:
+ *   2. Subject presence pre-check (enforce family rule at mint time)
+ *   3. claim_type selection:
  *        single owned → auto-selected
  *        multi-owned + input.claim_type provided → validate ownership
  *        multi-owned + input.claim_type absent → throw
+ *   4. Body schema validation (after claim_type: body rules may depend on it)
  *   5. Build unsigned Envelope shape (ULID id, ISO iat, derived iss_key)
  *   6. Optional credentialStatus attach (BEFORE signing — signed-in field)
  *   7. Sign (signEnvelope via the Ed25519 private seed)
@@ -386,7 +386,7 @@ export function buildMintV2<BodyType>(
       resolvedClaimType = input.claim_type as ClaimType;
     }
 
-    // ── Step 4b: body schema (after claim_type: body rules may depend on it) ──
+    // ── Step 4b: body schema ──
     const bodyR = validateBody(input.body, { claim_type: resolvedClaimType });
     if (!bodyR.ok) {
       throw new Error(

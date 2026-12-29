@@ -20,6 +20,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { arrFamily } from "../src/index.ts";
+import { validateHipaaRetentionProfile } from "@dekimuhq/arr-profiles";
 import { arrBody } from "../../../test-support/bodies.ts";
 
 // ── meta ─────────────────────────────────────────────────────────────────────
@@ -145,4 +146,19 @@ test("arrFamily registers gdpr.art17.erasure-finalized + the 6 retention profile
   );
   assert.equal(arrFamily.hasProfile("arr.gdpr.art17.erasure-finalized"), true);
   assert.equal(arrFamily.hasProfile("arr.hipaa.retention"), true);
+});
+
+test("retention profiles ignore attributes placed outside profile_attributes", () => {
+  const body = arrBody("ar.expiry.v1", {
+    profile: "hipaa.retention",
+    covered_entity_commit: "x",
+    phi_categories: ["x"],
+    record_origin_at: "not a date",
+  });
+  const r = validateHipaaRetentionProfile(
+    { claim_type: "ar.expiry.v1" } as never,
+    body,
+    {} as never,
+  ) as { ok: boolean };
+  assert.equal(r.ok, false);
 });

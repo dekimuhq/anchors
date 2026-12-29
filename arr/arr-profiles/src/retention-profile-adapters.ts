@@ -15,7 +15,7 @@
  */
 
 import type { Envelope, ProfileValidator, ProfileStateEntry } from "@dekimuhq/anchors-envelope";
-import type { AnyARRReceipt } from "./body-types.ts";
+import type { AnyARRReceipt, ArrProfileAttributes } from "./body-types.ts";
 import type { ProfileValidationResult } from "./gdpr-art17.ts";
 import { validateGdprArt5e } from "./gdpr-art5e.ts";
 import { validateHipaaRetention } from "./hipaa-retention.ts";
@@ -31,16 +31,41 @@ export const SOX_RETENTION_PROFILE_ID = "arr.sox.retention" as const;
 export const MIFID2_RETENTION_PROFILE_ID = "arr.mifid2.retention" as const;
 export const AIACT_ART10_PROFILE_ID = "arr.aiact.art10" as const;
 
+// Keyed by the type so a new attribute cannot be left out.
+const ATTRIBUTE_KEYS: Record<keyof ArrProfileAttributes, true> = {
+  retention_basis_commit: true,
+  original_collection_at: true,
+  record_origin_at: true,
+  covered_entity_commit: true,
+  phi_categories: true,
+  customer_commit: true,
+  relationship_end_at: true,
+  risk_profile_hash: true,
+  audit_record_commit: true,
+  fiscal_period: true,
+  trade_commit: true,
+  instrument_commit: true,
+  venue_commit: true,
+  mifid_class: true,
+  model_commit: true,
+  dataset_commit: true,
+  conformity_assessment_at: true,
+};
+
 /**
  * Reconstruct the flat AnyARRReceipt shape the v1-shaped validators read from a
  * v=2 envelope + body: inject `kind` from `claim_type`, hoist
- * `body.profile_attributes` to the root.
+ * `body.profile_attributes` to the root. A top-level body member with an
+ * attribute's name is dropped: only `profile_attributes` is checked for form.
  */
 function toReceipt(envelope: Envelope, body: unknown): AnyARRReceipt {
   const b = (body ?? {}) as Record<string, unknown>;
   const attrs = (b.profile_attributes ?? {}) as Record<string, unknown>;
+  const rest = Object.fromEntries(
+    Object.entries(b).filter(([key]) => !Object.hasOwn(ATTRIBUTE_KEYS, key)),
+  );
   return {
-    ...b,
+    ...rest,
     ...attrs,
     kind: envelope.claim_type,
   } as unknown as AnyARRReceipt;
