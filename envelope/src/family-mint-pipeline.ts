@@ -62,6 +62,7 @@ import type { Envelope, AnchorProof, Kind, Cause, SigAlg } from "./envelope-type
 import type { JsonLogicAst } from "./jsonlogic-types.ts";
 import type {
   FamilyMeta,
+  BodyValidateContext,
   BodyValidateResult,
   SubjectPresenceResult,
 } from "./define-family.ts";
@@ -254,7 +255,7 @@ export interface FamilyMintV2Input {
  */
 export interface FamilyMintPredicates<BodyType = unknown> {
   meta: FamilyMeta;
-  validateBody: (body: unknown) => BodyValidateResult<BodyType>;
+  validateBody: (body: unknown, ctx?: BodyValidateContext) => BodyValidateResult<BodyType>;
   checkSubjectPresence: (subject: string | null | undefined, body?: unknown) => SubjectPresenceResult;
   isOwnedClaimType: (claim_type: string) => boolean;
 }
@@ -356,14 +357,6 @@ export function buildMintV2<BodyType>(
       }
     }
 
-    // ── Step 2: body schema validation (fail fast) ────────────────────────────
-    const bodyR = validateBody(input.body);
-    if (!bodyR.ok) {
-      throw new Error(
-        `mintV2 (${meta.acronym}): body invalid — ${bodyR.reason}`,
-      );
-    }
-
     // ── Step 3: subject presence pre-check ────────────────────────────────────
     const subjR = checkSubjectPresence(input.subject, input.body);
     if (!subjR.ok) {
@@ -391,6 +384,14 @@ export function buildMintV2<BodyType>(
         );
       }
       resolvedClaimType = input.claim_type as ClaimType;
+    }
+
+    // ── Step 4b: body schema (after claim_type: body rules may depend on it) ──
+    const bodyR = validateBody(input.body, { claim_type: resolvedClaimType });
+    if (!bodyR.ok) {
+      throw new Error(
+        `mintV2 (${meta.acronym}): body invalid — ${bodyR.reason}`,
+      );
     }
 
     // ── Step 5: build unsigned envelope ──────────────────────────────────────

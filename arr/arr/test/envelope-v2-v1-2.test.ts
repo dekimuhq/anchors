@@ -13,6 +13,7 @@ import * as crypto from "node:crypto";
 import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope, JsonLogicAst } from "@dekimuhq/anchors-envelope";
 import { verifyReceipt } from "../src/index.ts";
+import { arrBody } from "../../../test-support/bodies.ts";
 
 interface SignedFixture {
   envelope: Envelope;
@@ -47,7 +48,7 @@ async function buildSingle(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { test: true },
+    body: arrBody(),
     ...overrides,
   };
   const signed = await signEnvelope(unsigned, privateKey);
@@ -82,7 +83,7 @@ async function buildBatch(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { batch: true },
+    body: arrBody("ar.batch.v1"),
     ...overrides,
   };
   const signed = await signEnvelope(unsigned, privateKey);

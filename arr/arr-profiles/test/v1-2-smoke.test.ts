@@ -20,6 +20,7 @@ import * as crypto from "node:crypto";
 import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope, JsonLogicAst, FamilyVerifyResult } from "@dekimuhq/anchors-envelope";
 import { verifyReceipt } from "@dekimuhq/arr";
+import { arrBody } from "../../../test-support/bodies.ts";
 
 interface SignedFixture {
   envelope: Envelope;
@@ -54,7 +55,7 @@ async function buildErasure(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { profile: "gdpr.art17" },
+    body: arrBody(),
     ...overrides,
   };
   const signed = await signEnvelope(unsigned, privateKey);

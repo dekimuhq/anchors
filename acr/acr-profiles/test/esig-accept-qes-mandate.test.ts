@@ -13,6 +13,7 @@ import { signEnvelope, base64UrlEncode } from "@dekimuhq/anchors-envelope";
 import type { Envelope, FamilyVerifyResult } from "@dekimuhq/anchors-envelope";
 import { loadTrustAnchors } from "@dekimuhq/anchors-envelope/tsa";
 import { verifyReceipt } from "@dekimuhq/acr";
+import { acrBody } from "../../../test-support/bodies.ts";
 
 const VALID_POLICY_OID = ESIG_ACCEPT_QES_DESCRIPTOR.requires_tsa_policy_oid!;
 
@@ -166,7 +167,7 @@ test("esig.accept@qes e2e: verifier output flows tsa_policy_oid into validateEsi
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { lawful_basis: "6(1)(a)", purposes: ["test"] },
+    body: acrBody({ profile: "esig.accept" }),
   };
   const signed = await signEnvelope(unsigned, privateKey);
 
@@ -249,7 +250,7 @@ test("esig.accept@qes e2e: validator pinpoints policy_oid mismatch when state is
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { lawful_basis: "6(1)(a)", purposes: ["test"] },
+    body: acrBody({ profile: "esig.accept" }),
   };
   const signed = await signEnvelope(unsigned, privateKey);
 

@@ -13,6 +13,7 @@ import { canonicalize, base64UrlDecode, base64UrlEncode as acrBase64Encode } fro
 import type { ACRReceipt } from "../src/types.ts";
 import { verifyReceipt } from "../src/index.ts";
 import v2Fixture from "./fixtures/v2-acr-consent.ts";
+import { acrBody } from "../../../test-support/bodies.ts";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -82,7 +83,7 @@ async function buildV2Envelope(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { test: true },
+    body: acrBody(),
   };
 
   const signed = await signEnvelope(unsigned, privateKey);

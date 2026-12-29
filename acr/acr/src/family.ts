@@ -23,28 +23,17 @@
  * not in the manifest — the manifest records the family-wide upgrade path
  * classification only.
  *
- * ACR's envelope-v2 path does NOT structurally validate `body` today (per-
- * event body validation lives in `verify.ts` and the profile validators).
- * The body schema below is a type-narrowing pass-through that mirrors the
- * existing verifier behavior, preserving byte-equal output.
+ * `body_schema` checks the v=2 body (see `body-validator.ts`). Per-profile
+ * `lawful_basis` rules stay in the profile validators.
  */
 
 import {
   defineFamily,
   type FamilyManifest,
-  type BodyValidator,
 } from "@dekimuhq/anchors-envelope";
 import { validateEsigAcceptQesProfile } from "@dekimuhq/acr-profiles";
 import type { ACRReceipt } from "./types.ts";
-
-const bodySchema: BodyValidator<ACRReceipt> = {
-  validate(body) {
-    if (typeof body !== "object" || body === null) {
-      return { ok: false, reason: "body.invalid" };
-    }
-    return { ok: true, value: body as ACRReceipt };
-  },
-};
+import { acrBodyValidator } from "./body-validator.ts";
 
 /**
  * Frozen ACR family manifest. Identity + invariants pulled from
@@ -72,7 +61,7 @@ export const acrFamily: FamilyManifest<ACRReceipt> = defineFamily<ACRReceipt>({
   subject_presence: "must-be-present",
   tsa_upgrade_path: "free",
 
-  body_schema: bodySchema,
+  body_schema: acrBodyValidator,
 
   profiles: {
     "acr.esig.accept@qes": validateEsigAcceptQesProfile,

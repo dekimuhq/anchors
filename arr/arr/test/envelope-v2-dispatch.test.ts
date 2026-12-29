@@ -14,6 +14,7 @@ import { base64UrlEncode as arrBase64Encode } from "../src/index.ts";
 import type { ARRReceipt } from "../src/index.ts";
 import { verifyReceipt } from "../src/index.ts";
 import v2Fixture from "./fixtures/v2-arr-erasure.ts";
+import { acrBody, arrBody } from "../../../test-support/bodies.ts";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -95,7 +96,7 @@ async function buildV2Envelope(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { test: true },
+    body: claimType.startsWith("ar.consent") ? acrBody() : arrBody(claimType),
   };
 
   const signed = await signEnvelope(unsigned, privateKey);

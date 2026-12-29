@@ -31,6 +31,7 @@ import {
 import type { StatusListEntry, RootKeyMaterial } from "@dekimuhq/anchors-envelope/status";
 import { acrFamily } from "../../src/family.ts";
 import { canonicalize as jcsCanonicalizeRaw } from "@dekimuhq/anchors-envelope";
+import { acrBody } from "../../../../test-support/bodies.ts";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -170,7 +171,7 @@ async function buildEnvelope(
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { lawful_basis: "6(1)(a)", purposes: ["test"] },
+    body: acrBody(),
   };
 
   const signed = await signEnvelope(unsigned, privateKey);
@@ -386,7 +387,7 @@ test("status integration: no_status_pointer — envelope has null credentialStat
     anchor: null as unknown as Envelope["anchor"],
     sig: "",
     countersig: null,
-    body: { lawful_basis: "6(1)(a)", purposes: ["test"] },
+    body: acrBody(),
   };
 
   const signed = await signEnvelope(unsigned, privateKey);

@@ -29,16 +29,13 @@
  * `tsa_absent` → `tsa_recommended` for v=2 results outside the MANDATORY
  * profile path.
  *
- * ARR's envelope-v2 path does NOT structurally validate `body` today (per-
- * event body validation lives in `verify-single.ts`). The body schema below
- * is a type-narrowing pass-through that mirrors the existing verifier
- * behavior, preserving byte-equal output.
+ * `body_schema` checks the v=2 body, single-target and batch (see
+ * `body-validator.ts`).
  */
 
 import {
   defineFamily,
   type FamilyManifest,
-  type BodyValidator,
 } from "@dekimuhq/anchors-envelope";
 import {
   validateGdprArt17ErasureFinalizedProfile,
@@ -50,15 +47,7 @@ import {
   validateAiActArt10Profile,
 } from "@dekimuhq/arr-profiles";
 import type { AnyARRReceipt } from "./types.ts";
-
-const bodySchema: BodyValidator<AnyARRReceipt> = {
-  validate(body) {
-    if (typeof body !== "object" || body === null) {
-      return { ok: false, reason: "body.invalid" };
-    }
-    return { ok: true, value: body as AnyARRReceipt };
-  },
-};
+import { arrBodyValidator } from "./body-validator.ts";
 
 /**
  * Frozen ARR family manifest. Identity + invariants pulled from
@@ -88,7 +77,7 @@ export const arrFamily: FamilyManifest<AnyARRReceipt> = defineFamily<AnyARRRecei
   subject_presence: "must-be-present",
   tsa_upgrade_path: "free",
 
-  body_schema: bodySchema,
+  body_schema: arrBodyValidator,
 
   profiles: {
     "arr.gdpr.art17.erasure-finalized": validateGdprArt17ErasureFinalizedProfile,
