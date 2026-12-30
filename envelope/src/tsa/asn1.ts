@@ -46,11 +46,14 @@ export function readTLV(buf: Uint8Array, offset: number): TLV {
     if (lenBytes === 0 || lenBytes > 4) {
       throw new Error("asn1: unsupported length form");
     }
+    contentStart = offset + 2 + lenBytes;
+    if (contentStart > buf.length) throw new Error("asn1: read past end (length octets)");
+    // Arithmetic, not `<<`: a signed 32-bit shift turns a 4-octet length negative, which passes
+    // the bounds check below and leaves a caller's walk standing still.
     length = 0;
     for (let i = 0; i < lenBytes; i++) {
-      length = (length << 8) | buf[offset + 2 + i]!;
+      length = length * 256 + buf[offset + 2 + i]!;
     }
-    contentStart = offset + 2 + lenBytes;
   }
 
   if (contentStart + length > buf.length) {
@@ -116,6 +119,8 @@ export function readOctetString(buf: Uint8Array, offset: number): Uint8Array {
 export function readInteger(buf: Uint8Array, offset: number): bigint {
   const t = readTLV(buf, offset);
   if (t.tag !== 0x02) throw new Error("asn1: expected INTEGER");
+  // Serials are at most 20 octets (RFC 5280 §4.1.2.2); the cost below grows with the square.
+  if (t.length > 128) throw new Error("asn1: INTEGER too long");
   let v = 0n;
   for (let i = 0; i < t.length; i++) {
     v = (v << 8n) | BigInt(buf[t.contentStart + i]!);

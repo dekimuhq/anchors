@@ -1,5 +1,11 @@
 # Changelog — `@dekimuhq/anchors-envelope`
 
+## 0.31.1
+
+### Patch Changes
+
+- Refuse malformed DER lengths and oversized integers in the RFC 3161 parser.
+
 ## 0.31.0
 
 ### Minor Changes
