@@ -1,5 +1,12 @@
 # @dekimuhq/anchors-vc
 
+## 0.2.4
+
+### Patch Changes
+
+- Updated dependencies [5f59818]
+  - @dekimuhq/did-web-resolver@0.6.0
+
 ## 0.2.3
 
 ### Patch Changes
