@@ -396,9 +396,10 @@ export interface FamilyVerifyResult {
    */
   trust_reason?: string;
   /**
-   * Allowlist record matched by the trust dispatch. Null on
-   * `valid_untrusted` and on the `invalid_*` outcomes. Non-null on
-   * `valid_trusted` and `valid_revoked` (revoked record carries `revoked_at`).
+   * Allowlist record matched by the trust dispatch. Null on the `invalid_*`
+   * outcomes and for an unlisted issuer. Set on `valid_trusted`,
+   * `valid_revoked` and on a `valid_untrusted` listed issuer (out of scope or
+   * expired list), so it says nothing about trust: read `trust_outcome`.
    */
   trusted_issuer_record?: TrustedIssuerRecord | null;
 }

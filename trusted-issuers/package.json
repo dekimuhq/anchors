@@ -46,8 +46,10 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/did-web-resolver": "^0.5.1",
     "@dekimuhq/anchors-envelope": "^0.32.0"
+  },
+  "peerDependencies": {
+    "@dekimuhq/did-web-resolver": "^0.5.1"
   },
   "devDependencies": {
     "typescript": "^6.0.3",

@@ -60,6 +60,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — 5 
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_trusted");
     if (result.outcome === "valid_trusted") {
@@ -81,6 +82,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — 5 
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_untrusted");
     if (result.outcome === "valid_untrusted") {
@@ -105,6 +107,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — 5 
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_revoked");
     if (result.outcome === "valid_revoked") {
@@ -125,6 +128,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — 5 
       fetcher: fetcherFor({}, 404),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "invalid_key_doc");
     if (result.outcome === "invalid_key_doc") {
@@ -145,6 +149,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — 5 
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "invalid_signature");
     if (result.outcome === "invalid_signature") {
@@ -170,6 +175,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — bo
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_trusted");
     if (result.outcome === "valid_trusted") {
@@ -194,6 +200,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — bo
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_trusted");
     if (result.outcome === "valid_trusted") {
@@ -215,6 +222,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — bo
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "invalid_signature");
     if (result.outcome === "invalid_signature") {
@@ -234,6 +242,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — bo
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "invalid_key_doc");
     if (result.outcome === "invalid_key_doc") {
@@ -257,6 +266,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — bo
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(matched.outcome, "valid_trusted");
 
@@ -266,6 +276,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — bo
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: NOW,
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(stranger.outcome, "valid_untrusted");
     if (stranger.outcome === "valid_untrusted") {
@@ -273,7 +284,7 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — bo
     }
   });
 
-  it("I11 verifyIssuerKey forwards now() to the source unchanged (source ignores it; outcome unaffected)", async () => {
+  it("I11 a list expired at now() is not trusted", async () => {
     const { doc } = makeSignedDoc({
       issuers: [defaultIssuerRecord({ iss: ISS })],
     });
@@ -284,7 +295,9 @@ describe("integration — verifyIssuerKey × TrustedIssuersSourceFromList — bo
       fetcher: fetcherFor(makeKeyDoc([{}])),
       now: () => new Date("3000-01-01T00:00:00Z"),
       trustedIssuers,
+      claim_type: "ar.provenance.v1",
     });
-    assert.equal(result.outcome, "valid_trusted");
+    assert.equal(result.outcome, "valid_untrusted");
+    assert.equal(result.reason, "issuer_list_expired");
   });
 });

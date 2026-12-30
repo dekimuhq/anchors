@@ -42,6 +42,16 @@ Issuers publish at `https://<domain>/.well-known/dekimu-keys.json`:
 
 Multiple keys per issuer (rotation). `valid_until: null` = no expiry yet.
 
+## Issuer trust
+
+`verifyIssuerKey` resolves the key and, given a `trustedIssuers` source, decides whether the issuer is trusted. Accept a receipt as trusted only on `outcome === "valid_trusted"`; `matched_record` is also set on some `valid_untrusted` results.
+
+- Pass the receipt's `claim_type`. The issuer's `families` must hold it, or its noun.
+- A record's `list_valid_until` must not be in the past, unless `effectiveTime` proves the receipt existed before then. Never pass the receipt's own `iat`, `anchor.log_time` or `tsa.issued_at` without verifying the proof behind them. A custom source sets `list_valid_until` to a date, or `null` for a list with no expiry.
+- A revocation applies whatever the scope or time.
+
+`makeVerifyIssuerTrust` reads `claim_type` from the envelope. The ACR and ARR v1 verifiers reject only a revoked or unresolvable issuer and do not surface `valid_untrusted`.
+
 ## License
 
 Apache-2.0.

@@ -45,7 +45,7 @@ export function defaultIssuerRecord(
     iss: "did:web:issuer.example",
     added_at: "2026-05-01T00:00:00Z",
     revoked_at: null,
-    families: ["apr", "acr"],
+    families: ["provenance", "consent"],
     profiles_pinned: null,
     notes: null,
     ...overrides,

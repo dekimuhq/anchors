@@ -35,7 +35,7 @@ export interface TrustedIssuerRecord {
  * `verifyIssuerKey` output. Family verifiers map these as follows:
  *
  *   valid_trusted    → continue pipeline, surface record + outcome
- *   valid_untrusted  → continue pipeline, surface outcome with record=null
+ *   valid_untrusted  → continue pipeline, surface outcome (record may be set)
  *   valid_revoked    → HARD FAIL: signature_valid:false, reason:"issuer_revoked"
  *   invalid_key_doc  → HARD FAIL: signature_valid:false, reason:"did_web_invalid_key_doc:<r>"
  *   invalid_signature→ HARD FAIL: signature_valid:false, reason:"did_web_invalid_signature:<r>"

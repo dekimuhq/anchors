@@ -75,6 +75,21 @@ export interface TrustedIssuerRecord {
    * See `PqcMandate` + `@dekimuhq/anchors-trusted-issuers` `issuerPqcRequirement`.
    */
   pqc_mandatory?: PqcMandate | null;
+  /**
+   * When the list this record came from stops being valid. Set by the source,
+   * never read from the list entry itself. ISO 8601, or an explicit `null` for a
+   * static list that has no expiry. `verifyIssuerKey` does not trust a record
+   * that leaves it `undefined`.
+   */
+  list_valid_until?: string | null | undefined;
+}
+
+export interface TrustedIssuersLookupOptions {
+  /**
+   * The caller checks `list_valid_until` itself, so return the record of an
+   * expired list too.
+   */
+  expiryAware?: boolean;
 }
 
 export interface TrustedIssuersSource {
@@ -87,6 +102,13 @@ export interface TrustedIssuersSource {
    * `@dekimuhq/anchors-trusted-issuers` returns the record either way so the
    * caller can distinguish "never on allowlist" from "previously on allowlist,
    * now revoked".
+   *
+   * Without `expiryAware`, a record from an expired list that is not revoked at
+   * `now` is returned as null.
    */
-  lookup(iss: string, now: Date): TrustedIssuerRecord | null;
+  lookup(
+    iss: string,
+    now: Date,
+    options?: TrustedIssuersLookupOptions,
+  ): TrustedIssuerRecord | null;
 }
