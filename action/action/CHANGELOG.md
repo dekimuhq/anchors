@@ -1,5 +1,13 @@
 # @dekimuhq/action
 
+## 0.7.5
+
+### Patch Changes
+
+- Updated dependencies [9910ecf]
+  - @dekimuhq/anchors-envelope@0.32.0
+  - @dekimuhq/action-profiles@0.7.5
+
 ## 0.7.4
 
 ### Patch Changes

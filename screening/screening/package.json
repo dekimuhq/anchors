@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/screening",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Anchored Screening Receipts (AScR) v1 — verify (default) + issue (./issue). Provenance of a list screen, not a sanctions determination.",
   "license": "Apache-2.0",
   "type": "module",
@@ -50,7 +50,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/anchors-envelope": "^0.31.0",
+    "@dekimuhq/anchors-envelope": "^0.32.0",
     "@dekimuhq/screening-profiles": "^0.1.0"
   },
   "devDependencies": {
