@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/air",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Anchored Impact-Assessment Receipts (AIR) v1 — verify (default) + issue (./issue) for GDPR Art. 35 DPIA receipts.",
   "license": "Apache-2.0",
   "type": "module",
@@ -52,8 +52,8 @@
   },
   "dependencies": {
     "@dekimuhq/anchors-disclosure": "*",
-    "@dekimuhq/anchors-envelope": "^0.31.0",
-    "@dekimuhq/air-profiles": "^0.8.0"
+    "@dekimuhq/anchors-envelope": "^0.32.0",
+    "@dekimuhq/air-profiles": "^0.8.2"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
