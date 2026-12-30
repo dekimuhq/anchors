@@ -20,6 +20,7 @@ export type {
   FamilySlug,
   PqcMandate,
   TrustedIssuerRecord,
+  TrustedIssuersLookupOptions,
   TrustedIssuersSource,
 } from "./trust-source.ts";
 export { makeVerifyIssuerTrust } from "./make-verify-issuer-trust.ts";

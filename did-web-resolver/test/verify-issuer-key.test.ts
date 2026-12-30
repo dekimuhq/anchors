@@ -52,7 +52,8 @@ function record(overrides: Partial<TrustedIssuerRecord> = {}): TrustedIssuerReco
     iss: ISS,
     added_at: "2026-05-01T00:00:00Z",
     revoked_at: null,
-    families: ["apr", "acr", "arr", "alr"],
+    families: ["provenance", "consent"],
+    list_valid_until: null,
     profiles_pinned: null,
     notes: null,
     ...overrides,
@@ -109,6 +110,7 @@ describe("verifyIssuerKey — 5 outcomes", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record()]),
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_trusted");
     if (result.outcome === "valid_trusted") {
@@ -140,6 +142,7 @@ describe("verifyIssuerKey — 5 outcomes", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record({ iss: "did:web:somebody-else.example" })]),
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_untrusted");
     if (result.outcome === "valid_untrusted") {
@@ -155,6 +158,7 @@ describe("verifyIssuerKey — 5 outcomes", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record({ revoked_at: "2026-05-28T00:00:00Z" })]),
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_revoked");
     if (result.outcome === "valid_revoked") {
@@ -387,6 +391,7 @@ describe("verifyIssuerKey — TrustedIssuersSource integration", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: src,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(receivedIss, ISS);
     assert.equal(receivedNow?.toISOString(), "2026-06-01T00:00:00.000Z");
@@ -400,6 +405,7 @@ describe("verifyIssuerKey — TrustedIssuersSource integration", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([rec]),
+      claim_type: "ar.provenance.v1",
     });
     if (result.outcome === "valid_trusted") {
       assert.equal(result.matched_record, rec);
@@ -416,6 +422,7 @@ describe("verifyIssuerKey — TrustedIssuersSource integration", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record({ revoked_at: "2026-06-01T00:00:00Z" })]),
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_revoked");
   });
@@ -427,6 +434,7 @@ describe("verifyIssuerKey — TrustedIssuersSource integration", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record({ revoked_at: "2030-01-01T00:00:00Z" })]),
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_trusted");
   });
@@ -439,6 +447,7 @@ describe("verifyIssuerKey — TrustedIssuersSource integration", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: src,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_untrusted");
     if (result.outcome === "valid_untrusted") {
@@ -458,6 +467,7 @@ describe("verifyIssuerKey — TrustedIssuersSource integration", () => {
       fetcher: fetcherFor({}, 500),
       now: NOW,
       trustedIssuers: src,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "invalid_key_doc");
     assert.equal(consulted, false);
@@ -474,6 +484,7 @@ describe("verifyIssuerKey — TrustedIssuersSource integration", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: src,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "invalid_signature");
     assert.equal(consulted, false);
@@ -491,6 +502,7 @@ describe("verifyIssuerKey — TrustedIssuersSource integration", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([rec]),
+      claim_type: "ar.provenance.v1",
     });
     if (result.outcome === "valid_trusted") {
       assert.deepEqual(result.matched_record?.profiles_pinned, {
@@ -549,6 +561,7 @@ describe("verifyIssuerKey — onResolve hook", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record({ revoked_at: "2026-05-28T00:00:00Z" })]),
+      claim_type: "ar.provenance.v1",
       onResolve: (ev) => { captured.push(ev); },
     });
     assert.equal(captured[0]?.outcome, "valid_revoked");
@@ -594,6 +607,7 @@ describe("verifyIssuerKey — window × revocation interactions", () => {
       fetcher: fetcherFor(makeDoc([{ valid_from: "2030-01-01T00:00:00Z" }])),
       now: NOW,
       trustedIssuers: src,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "invalid_signature");
     assert.equal(consulted, false);
@@ -608,6 +622,7 @@ describe("verifyIssuerKey — window × revocation interactions", () => {
       fetcher: fetcherFor(makeDoc([{ valid_until: "2026-05-01T00:00:00Z" }])),
       now: NOW,
       trustedIssuers: src,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "invalid_signature");
     assert.equal(consulted, false);
@@ -620,6 +635,7 @@ describe("verifyIssuerKey — window × revocation interactions", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record({ revoked_at: "2026-05-15T00:00:00Z" })]),
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_revoked");
   });
@@ -631,6 +647,7 @@ describe("verifyIssuerKey — window × revocation interactions", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record({ revoked_at: "2026-05-15T00:00:00Z" })]),
+      claim_type: "ar.provenance.v1",
     });
     if (result.outcome === "valid_revoked") {
       assert.ok(result.spki instanceof Uint8Array);
@@ -647,6 +664,7 @@ describe("verifyIssuerKey — window × revocation interactions", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record()]),
+      claim_type: "ar.provenance.v1",
     });
     if (result.outcome === "valid_trusted") {
       assert.ok(result.spki instanceof Uint8Array);
@@ -779,6 +797,7 @@ describe("verifyIssuerKey — cache interaction", () => {
       cache,
       now: NOW,
       trustedIssuers: trustedSource([record()]),
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_trusted");
   });
@@ -834,6 +853,7 @@ describe("verifyIssuerKey — result type discipline", () => {
         iss: ISS, iss_key: ISS_KEY,
         fetcher: fetcherFor(makeDoc([{}])), now: NOW,
         trustedIssuers: trustedSource([record()]),
+        claim_type: "ar.provenance.v1",
       }),
       // valid_untrusted
       verifyIssuerKey({
@@ -845,6 +865,7 @@ describe("verifyIssuerKey — result type discipline", () => {
         iss: ISS, iss_key: ISS_KEY,
         fetcher: fetcherFor(makeDoc([{}])), now: NOW,
         trustedIssuers: trustedSource([record({ revoked_at: "2026-05-15T00:00:00Z" })]),
+        claim_type: "ar.provenance.v1",
       }),
       // invalid_key_doc
       verifyIssuerKey({
@@ -877,6 +898,7 @@ describe("verifyIssuerKey — result type discipline", () => {
       fetcher: fetcherFor(makeDoc([{}])),
       now: NOW,
       trustedIssuers: trustedSource([record({ iss: "did:web:somebody-else.example" })]),
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(noSource.reason, "no_trusted_issuers_source_supplied");
     assert.equal(offList.reason, "issuer_not_on_allowlist");
