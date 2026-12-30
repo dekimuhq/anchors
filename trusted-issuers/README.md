@@ -6,7 +6,7 @@ Signed allowlist + hash-chain governance for the Anchored Receipts protocol fami
 
 ## What this is
 
-`@dekimuhq/anchors-trusted-issuers` is the default `TrustedIssuersSource` implementation for `@dekimuhq/did-web-resolver` 0.3.0+'s `verifyIssuerKey`. The allowlist is a signed `ar.trusted_issuers.v1` document published at `verify.dekimu.com/.well-known/dekimu-trusted-issuers.json` and mirrored append-only at `dekimuhq/anchors-trusted-issuers-chain`. Full governance model is described in the cross-issuer interop master plan §2 (internal design record, not published).
+`@dekimuhq/anchors-trusted-issuers` is the default `TrustedIssuersSource` implementation for `@dekimuhq/did-web-resolver` 0.6.0+'s `verifyIssuerKey` (a peer dependency). The allowlist is a signed `ar.trusted_issuers.v1` document published at `verify.dekimu.com/.well-known/dekimu-trusted-issuers.json` and mirrored append-only at `dekimuhq/anchors-trusted-issuers-chain`. Full governance model is described in the cross-issuer interop master plan §2 (internal design record, not published).
 
 ## What this is not
 
@@ -44,7 +44,12 @@ export { issuerPqcRequirement, satisfiesIssuerPqc, makeVerifyIssuerPqc } from ".
 - **Forward only.** After a list is accepted, an older one is refused (`rollback`), another document at the same version is refused (`fork`), and the next version must link back by `previous_sha256` (`unlinked`).
 - **Gaps.** Pass `fetchVersion` to check every link across skipped versions. Without it, or for a gap over 100 versions, the gap is accepted and `onRefresh` reports `unlinkedGap`.
 - **Restarts.** The floor lives in memory. Pass `highWater` to persist it, in a store only your verifier can write. `read` must throw only when the store did not answer (a new process then accepts nothing), and return whatever it holds otherwise. If the stored value stops verifying, `onRefresh` reports `storeError`; delete it.
-- **Not covered.** A new process without a stored list accepts any list inside its validity window, and an expired accepted list keeps being served. `onRefresh` reports `expired` while that is so; refuse on it if you need to fail closed.
+- **Expiry.** An expired accepted list is kept, and `onRefresh` reports `expired`. `lookup` then returns a revoked record as before, and any other record only to a caller that passes `{ expiryAware: true }` and checks `list_valid_until`. `verifyIssuerKey` does that, and trusts such a record only for an `effectiveTime` inside the list's window.
+- **Not covered.** A new process without a stored list accepts any list inside its validity window, and refuses an expired one, so it is stricter than a process that accepted the list while it was valid.
+
+## Scope of an entry
+
+`families` holds claim-type nouns (`consent`, covering every version of `ar.consent.v1`) or full claim types (`ar.consent.v1`). Family acronyms such as `acr` match nothing. The noun table is in `meta/FAMILY-CONSISTENCY.md` §8.2. `profiles_pinned` is parsed but not enforced.
 
 ```ts
 const source = makeDefaultTrustedIssuersSource({

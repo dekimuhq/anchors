@@ -25,8 +25,10 @@
  *     cannot be read and nothing in memory, nothing is accepted
  *     (`store_unavailable`).
  *   - `valid_until` past: refresh attempt fires; `onRefresh` receives
- *     `outcome: "stale"`. Records are still served — caller decides fail-closed
- *     policy (master plan §2.4 + Q1).
+ *     `outcome: "stale"`. The accepted list is kept, and `lookup` follows
+ *     `TrustedIssuersSourceFromList` on what an expired list returns. A new
+ *     process without a `highWater` store refuses an expired fetched list, so it
+ *     is stricter than one that accepted it while it was valid.
  *   - Concurrency: only one in-flight refresh at a time. Concurrent triggers
  *     share the same promise.
  *   - `cache.ttlMs: 0` disables caching — every lookup kicks off a background
@@ -35,6 +37,7 @@
 
 import type {
   TrustedIssuerRecord,
+  TrustedIssuersLookupOptions,
   TrustedIssuersSource,
 } from "@dekimuhq/did-web-resolver";
 import { sha256OfCanonical } from "./chain.ts";
@@ -293,14 +296,18 @@ export function makeDefaultTrustedIssuersSource(
   }
 
   return {
-    lookup(iss: string, lookupNow: Date): TrustedIssuerRecord | null {
+    lookup(
+      iss: string,
+      lookupNow: Date,
+      options?: TrustedIssuersLookupOptions,
+    ): TrustedIssuerRecord | null {
       const needsRefresh = !everTriggered || shouldRefresh();
       if (needsRefresh) {
         everTriggered = true;
         void refresh();
       }
       if (inner === null) return null;
-      return inner.lookup(iss, lookupNow);
+      return inner.lookup(iss, lookupNow, options);
     },
     refresh,
     lastRefresh(): { at: Date; outcome: RefreshOutcome } | null {

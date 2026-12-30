@@ -5,7 +5,7 @@
  * legacy `EnvelopeVerifyOptions` in apr/acr/arr/alr).
  *
  * Wraps `verifyIssuerKey` with a uniform signature that accepts the parsed
- * envelope and extracts `iss` + `iss_key` from it. All trust-source / cache /
+ * envelope and extracts `iss`, `iss_key` and `claim_type` from it. All trust-source / cache /
  * fetcher / observability options pass through verbatim.
  *
  * Spec: an internal design record (not published) (Phase 3)
@@ -26,6 +26,12 @@ export interface MakeVerifyIssuerTrustOptions {
    * `@dekimuhq/anchors-trusted-issuers` (Phase B) or a hand-rolled equivalent.
    */
   trustedIssuers?: TrustedIssuersSource;
+  /**
+   * See `VerifyIssuerKeyOptions.effectiveTime`. A callback receives the envelope,
+   * so it can look up the proof for that receipt. Nothing is read from the
+   * envelope unless the callback does so.
+   */
+  effectiveTime?: Date | ((envelope: unknown) => Date | Promise<Date>);
   fetcher?: typeof fetch;
   cache?: KeyCache;
   now?: () => Date;
@@ -76,6 +82,13 @@ export function makeVerifyIssuerTrust(
     }
 
     const verifyOpts: VerifyIssuerKeyOptions = { iss, iss_key };
+    const claimType = (envelope as { claim_type?: unknown } | null | undefined)?.claim_type;
+    if (typeof claimType === "string") verifyOpts.claim_type = claimType;
+    const { effectiveTime } = opts;
+    if (effectiveTime !== undefined) {
+      verifyOpts.effectiveTime =
+        typeof effectiveTime === "function" ? () => effectiveTime(envelope) : effectiveTime;
+    }
     if (opts.trustedIssuers !== undefined) verifyOpts.trustedIssuers = opts.trustedIssuers;
     if (opts.fetcher !== undefined) verifyOpts.fetcher = opts.fetcher;
     if (opts.cache !== undefined) verifyOpts.cache = opts.cache;

@@ -341,6 +341,34 @@ Family-wide. No `family` slug — one signed list governs trust dispatch for eve
 **Wire-format notes:**
 
 - Standalone attestation per §8 invariants (no envelope; JCS + sig: null; ed25519).
+- **Scope of an entry (`families`).** Each value is a claim-type noun, matching every version of `ar.<noun>.v<N>`, or one full `claim_type`. Family acronyms match nothing. A receipt outside the entry's scope, or without a `claim_type`, is `valid_untrusted` with reason `issuer_not_scoped`. Entries are checked by the signing tool, not by the list parser. `profiles_pinned` is parsed and not enforced.
+
+  | Family | Nouns |
+  |---|---|
+  | ALR | `lineage` |
+  | APR | `provenance` |
+  | ACR | `consent`, `modification`, `withdrawal` |
+  | ARR | `erasure`, `expiry`, `hold`, `anonymization`, `archive`, `batch` |
+  | ANR | `notice` |
+  | ABR | `breach` |
+  | ASR | `subject_rights` |
+  | AIR | `impact` |
+  | ADR | `delegation` |
+  | ATR | `transfer` |
+  | APuR | `purpose` |
+  | AER | `evaluation` |
+  | AAR | `attestation` |
+  | ATokR | `tokenization` |
+  | AActR | `action` |
+  | AQR | `quality` |
+  | AGR | `guard` |
+  | AGrR | `grounding` |
+  | AgTR | `trace` |
+  | APIIR | `redaction` |
+  | ACBR | `compliance` |
+  | AScR | `screening` |
+- **List expiry.** A record is trusted only if the receipt's effective time is not after the list's `valid_until`. The effective time is the verifier's `now` unless the caller proves an earlier one; `iat`, `anchor.log_time` and `tsa.issued_at` are not proof by themselves. Revocation is judged at `now` regardless.
+- **The ACR and ARR v1 verifiers** reject only a revoked or unresolvable issuer. They do not surface `valid_untrusted`, so an out-of-scope issuer or an expired list is not visible through them.
 - The `BOOTSTRAP_PUBLISHER_KEY` SPKI is baked into `@dekimuhq/anchors-trusted-issuers` and `@dekimuhq/did-web-resolver`. Rotating it requires a package version bump on every consumer.
 - The federation governance Q4 (rotating chair / multi-sig 2-of-3) is deferred. v1 ships unilateral Dekimu signing; the manifest README links the federation roadmap.
 - **Issuer PQC-migration trust state (2026-06-19, R3 — decision `2026-06-19-anchors-v1-3-r3-issuer-pqc-migration-trust-state.md` (internal design record, not published)):** `TrustedIssuerRecord` gains an **optional** `pqc_mandatory?: { min_sig_alg, mandatory_from } | null` (`PqcMandate`, defined in `did-web-resolver`). Additive — absent ⇒ Ed25519 accepted; existing records/manifests unchanged, no wire change to the list shape. The issuer-level half of the HNDL defense (per-receipt half = envelope `sig_min_alg`): pure policy `issuerPqcRequirement` / `satisfiesIssuerPqc` in `@dekimuhq/anchors-trusted-issuers` (fail-closed on unrecognised `min_sig_alg`). **Enforcement is Phase-2-wired (commit `800f5c1c`):** the shared `family-verify-pipeline.ts` Step 5.6 calls an injected `verifyIssuerPqc` hook after issuer-trust resolves to a matched record, deriving the floor-alg from the *verified* `hybrid.validAlgs` (never the self-described `sig_alg`); the hook is composed by `makeVerifyIssuerPqc` in `@dekimuhq/anchors-trusted-issuers`. This reaches **all `defineFamily` families including the 4 "legacy" ones (apr/acr/arr/alr)** — their public `verifyReceipt` forwards `Partial<FamilyVerifyOptions>` (now incl. `verifyIssuerPqc?`) into the shared pipeline via spread, so the "legacy-verifier backport" needed **no source change**; per-family regression tests (`<family>/test/issuer-pqc-enforcement-v1-3-r3.test.ts`) guard the forwarding. **Phase 2b still deferred:** a quantum-trustworthy `effectiveTime` source (inclusion-proof time; until then `now` = fail-toward-rejection) + PQC list-signing (deferred R2 `SUPPORTED_LIST_SIG_ALGS`).

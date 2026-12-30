@@ -17,7 +17,7 @@ describe("TrustedIssuersSourceFromList — empty + single-record", () => {
     const rec = defaultIssuerRecord({ iss: "did:web:active.example" });
     const { doc } = makeSignedDoc({ issuers: [rec] });
     const src = TrustedIssuersSourceFromList(doc);
-    assert.deepEqual(src.lookup("did:web:active.example", NOW), rec);
+    assert.deepEqual(src.lookup("did:web:active.example", NOW), { ...rec, list_valid_until: doc.valid_until });
     assert.equal(src.lookup("did:web:unknown.example", NOW), null);
   });
 
@@ -43,8 +43,8 @@ describe("TrustedIssuersSourceFromList — multi-issuer + ordering", () => {
     });
     const { doc } = makeSignedDoc({ issuers: [active, revoked] });
     const src = TrustedIssuersSourceFromList(doc);
-    assert.deepEqual(src.lookup("did:web:a.example", NOW), active);
-    assert.deepEqual(src.lookup("did:web:b.example", NOW), revoked);
+    assert.deepEqual(src.lookup("did:web:a.example", NOW), { ...active, list_valid_until: doc.valid_until });
+    assert.deepEqual(src.lookup("did:web:b.example", NOW), { ...revoked, list_valid_until: doc.valid_until });
   });
 
   it("S5 duplicate iss in list — last-wins via Map (documented governance bug)", () => {
@@ -69,7 +69,7 @@ describe("TrustedIssuersSourceFromList — multi-issuer + ordering", () => {
     const rec = defaultIssuerRecord({ iss: "did:web:Foo.com" });
     const { doc } = makeSignedDoc({ issuers: [rec] });
     const src = TrustedIssuersSourceFromList(doc);
-    assert.deepEqual(src.lookup("did:web:Foo.com", NOW), rec);
+    assert.deepEqual(src.lookup("did:web:Foo.com", NOW), { ...rec, list_valid_until: doc.valid_until });
     assert.equal(src.lookup("did:web:foo.com", NOW), null);
   });
 });
@@ -85,13 +85,14 @@ describe("TrustedIssuersSourceFromList — invocation semantics", () => {
     );
   });
 
-  it("S8 Map identity preserved across multiple lookup calls", () => {
+  it("S8 every lookup returns its own copy of the record", () => {
     const rec = defaultIssuerRecord({ iss: "did:web:stable.example" });
     const { doc } = makeSignedDoc({ issuers: [rec] });
     const src = TrustedIssuersSourceFromList(doc);
     const first = src.lookup("did:web:stable.example", NOW);
     const second = src.lookup("did:web:stable.example", NOW);
-    assert.equal(first, second, "expected referential equality (same Map entry)");
+    assert.deepEqual(first, second);
+    assert.notEqual(first, second);
   });
 
   it("S9 profile-pinned issuer round-trips profiles_pinned correctly", () => {
@@ -121,5 +122,30 @@ describe("TrustedIssuersSourceFromList — invocation semantics", () => {
       got.notes,
       "added via key ceremony — see decision 2026-0X-XX",
     );
+  });
+});
+
+describe("TrustedIssuersSourceFromList — expiry", () => {
+  const rec = defaultIssuerRecord({ iss: "did:web:a.example" });
+  const gone = defaultIssuerRecord({ iss: "did:web:b.example", revoked_at: "2026-05-10T00:00:00Z" });
+  const { doc } = makeSignedDoc({ issuers: [rec, gone] });
+  const src = TrustedIssuersSourceFromList(doc);
+  const later = new Date(Date.parse(doc.valid_until) + 1);
+
+  it("an expired list returns a live record only to an expiry-aware caller", () => {
+    assert.equal(src.lookup("did:web:a.example", later), null);
+    assert.equal(
+      src.lookup("did:web:a.example", later, { expiryAware: true })?.list_valid_until,
+      doc.valid_until,
+    );
+  });
+
+  it("an expired list still reports a revocation", () => {
+    assert.equal(src.lookup("did:web:b.example", later)?.revoked_at, gone.revoked_at);
+  });
+
+  it("the hashed list is not touched", () => {
+    src.lookup("did:web:a.example", NOW);
+    assert.ok(!("list_valid_until" in doc.issuers[0]!));
   });
 });

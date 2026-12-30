@@ -582,6 +582,7 @@ describe("makeDefaultTrustedIssuersSource — verifyIssuerKey integration", () =
         }),
       now: () => NOW,
       trustedIssuers: src,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_trusted");
     if (result.outcome === "valid_trusted") {
@@ -625,6 +626,7 @@ describe("makeDefaultTrustedIssuersSource — verifyIssuerKey integration", () =
         }),
       now: () => NOW,
       trustedIssuers: src,
+      claim_type: "ar.provenance.v1",
     });
     assert.equal(result.outcome, "valid_untrusted");
   });

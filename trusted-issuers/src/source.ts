@@ -4,9 +4,10 @@
  *
  * Per master plan §2.4: callers verify the list first
  * (`verifyTrustedIssuersList`), then pass the verified doc here. This builder
- * does NOT enforce `valid_until` — once a list is verified, every record in it
- * is authoritative until the consumer re-fetches. Staleness/freshness is the
- * consumer's responsibility (the daily allowlist-monitor cron in Phase B5).
+ * returns a copy of each record with the list's `valid_until` as
+ * `list_valid_until`. After that time, a record that is not revoked is returned
+ * only to a caller that passes `expiryAware` and checks the expiry itself, as
+ * `verifyIssuerKey` does.
  *
  * Revocation semantics (per `did-web-resolver/src/trust-source.ts`): records
  * with `revoked_at` set are returned (NOT filtered out) so the caller can
@@ -27,9 +28,18 @@ export function TrustedIssuersSourceFromList(
   const index = new Map<string, TrustedIssuerRecord>(
     list.issuers.map((r) => [r.iss, r]),
   );
+  const validUntil = Date.parse(list.valid_until);
   return {
-    lookup(iss: string, _now: Date): TrustedIssuerRecord | null {
-      return index.get(iss) ?? null;
+    lookup(iss, now, options): TrustedIssuerRecord | null {
+      const record = index.get(iss);
+      if (record === undefined) return null;
+      const revoked =
+        record.revoked_at !== null && Date.parse(record.revoked_at) <= now.getTime();
+      if (!revoked && options?.expiryAware !== true && !(now.getTime() <= validUntil)) {
+        return null;
+      }
+      // A copy: the list itself is hashed to check the next version's link.
+      return { ...record, list_valid_until: list.valid_until };
     },
   };
 }
