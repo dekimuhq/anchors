@@ -207,6 +207,8 @@ function mintStatusListCredential(bitIndex, bitValue) {
     type: ["VerifiableCredential", "StatusList2021Credential"],
     issuer: "did:web:verify.dekimu.com",
     validFrom: STATUS_LIST_VALID_FROM,
+    // Far future: a committed vector must not expire. Publishers sign ~96 h.
+    validUntil: "2099-01-01T00:00:00Z",
     credentialSubject: {
       id: STATUS_LIST_ID_FIELD,
       type: "StatusList2021",
@@ -386,7 +388,7 @@ async function buildStatusListActive() {
     expected: {
       envelope_version: 2,
       signature_valid: true,
-      tsa_state: "tsa_absent",
+      tsa_state: "tsa_recommended",
       status_state: "active",
       status_list_id: STATUS_LIST_URL,
     },
@@ -423,7 +425,7 @@ async function buildStatusListRevoked() {
     expected: {
       envelope_version: 2,
       signature_valid: true,
-      tsa_state: "tsa_absent",
+      tsa_state: "tsa_recommended",
       status_state: "revoked",
       status_list_id: STATUS_LIST_URL,
     },
@@ -459,7 +461,7 @@ async function buildStatusListChainRevokedListStale() {
     expected: {
       envelope_version: 2,
       signature_valid: true,
-      tsa_state: "tsa_absent",
+      tsa_state: "tsa_recommended",
       status_state: "revoked_by_chain",
       status_list_id: STATUS_LIST_URL,
     },
@@ -501,7 +503,7 @@ async function buildStatusListStale() {
     expected: {
       envelope_version: 2,
       signature_valid: true,
-      tsa_state: "tsa_absent",
+      tsa_state: "tsa_recommended",
       status_state: "active_stale",
       status_list_id: STATUS_LIST_URL,
     },
@@ -532,7 +534,7 @@ async function buildStatusListUnreachable() {
     expected: {
       envelope_version: 2,
       signature_valid: true,
-      tsa_state: "tsa_absent",
+      tsa_state: "tsa_recommended",
       status_state: "unreachable",
     },
   };

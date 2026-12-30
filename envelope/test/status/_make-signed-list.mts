@@ -40,6 +40,8 @@ export interface SignedListOpts {
   bitstringLengthBits?: number;
   /** validFrom embedded in the credential — "2026-05-01T00:00:00Z" by default. */
   validFrom?: string;
+  /** Signed expiry — far future by default; `null` omits the member. */
+  validUntil?: string | null;
   /** Override the encodedList string (e.g. a validly-signed but undecodable list). */
   encodedList?: string;
   /** Reuse a signing keypair (so two lists verify under one rootKey). */
@@ -88,6 +90,7 @@ export function makeSignedStatusList(opts: SignedListOpts): SignedListResult {
     type: ["VerifiableCredential", "StatusList2021Credential"],
     issuer: "did:web:verify.dekimu.com",
     validFrom: opts.validFrom ?? "2026-05-01T00:00:00Z",
+    ...(opts.validUntil === null ? {} : { validUntil: opts.validUntil ?? "2099-01-01T00:00:00Z" }),
     credentialSubject: {
       id: `${credentialUrl}#list`,
       type: "StatusList2021" as const,

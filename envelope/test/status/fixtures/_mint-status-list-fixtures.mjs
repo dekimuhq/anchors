@@ -59,6 +59,8 @@ const unsignedCredential = {
   type: ["VerifiableCredential", "StatusList2021Credential"],
   issuer: "did:web:verify.dekimu.com",
   validFrom: "2026-05-01T00:00:00Z",
+  // Far future: a committed fixture must not expire. Real publishers sign ~96 h.
+  validUntil: "2099-01-01T00:00:00Z",
   credentialSubject: {
     id: "https://verify.dekimu.com/acr/v1/status/2026/05#list",
     type: "StatusList2021",

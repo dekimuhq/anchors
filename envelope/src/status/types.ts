@@ -107,6 +107,8 @@ export interface StatusListCredential {
   type: string[];
   issuer: string;
   validFrom: string;
+  /** Signed expiry. Verifiers reject a list without one. */
+  validUntil?: string;
   credentialSubject: {
     id: string;
     type: "StatusList2021";

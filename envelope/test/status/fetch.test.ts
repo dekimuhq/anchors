@@ -20,7 +20,7 @@ test("fresh hit returns from cache without HTTP", async () => {
   await cache.set("https://x", {
     fetched_at: Date.now(),
     fresh_until: Date.now() + 60_000,
-    body: { hello: 1 },
+    body: { hello: 1, validUntil: "2099-01-01T00:00:00Z" },
     etag: "v1",
   });
   let httpCalls = 0;
@@ -98,7 +98,7 @@ test("successful refetch updates cache with new freshness", async () => {
 test("304 conditional refetch preserves body, refreshes fresh_until, preserves etag", async () => {
   const cache = new InMemoryStatusCache();
   const oldFetched = Date.now() - 7200_000;
-  const cachedBody = { revoked_indices: [42] };
+  const cachedBody = { revoked_indices: [42], validUntil: "2099-01-01T00:00:00Z" };
   await cache.set("https://x", {
     fetched_at: oldFetched,
     fresh_until: oldFetched + 3600_000, // expired but stale-acceptable

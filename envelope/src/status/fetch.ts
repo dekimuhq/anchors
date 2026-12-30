@@ -3,6 +3,10 @@
  *
  * Phase D Task 16. Verifier-side I/O helper. Three observable outcomes:
  *
+ * The returned body is UNCHECKED: no signature, binding or `validUntil` check.
+ * `verifyCredentialStatus` / `verifySuspensionStatus` do those; a direct caller
+ * must not read status bits from it.
+ *
  *   - "fresh"        — cache hit within freshTtl OR successful refetch (200/304).
  *   - "stale"        — refetch failed but cache is within fresh_until + staleTtl;
  *                      caller MAY use entry.body and SHOULD surface cached_age_sec.
@@ -26,6 +30,7 @@ import type {
   StatusFetchResult,
   StatusListEntry,
 } from "./types.ts";
+import { listExpired } from "./list-binding.ts";
 
 export interface FetchOpts {
   cache: StatusCacheStorage;
@@ -42,18 +47,23 @@ export async function fetchStatusListCredential(
   const now = Date.now();
   const cached = await opts.cache.get(url);
 
+  // A cached list without a readable, unexpired `validUntil` is a miss: refetch, without its
+  // etag. It stays available as the stale fallback, where the verifier rejects
+  // it as `list_expired` rather than losing the reason.
+  const expired = cached !== undefined && listExpired(cached.body);
+
   // Fresh cache hit — no HTTP.
-  if (cached && cached.fresh_until > now) {
+  if (cached && !expired && cached.fresh_until > now) {
     return { state: "fresh", entry: cached };
   }
 
   try {
     const headers: Record<string, string> = {};
-    if (cached?.etag) headers["if-none-match"] = cached.etag;
+    if (cached?.etag && !expired) headers["if-none-match"] = cached.etag;
     const res = await f(url, { headers });
 
     // 304 — server confirms cached body is still current.
-    if (res.status === 304 && cached) {
+    if (res.status === 304 && cached && !expired) {
       // exactOptionalPropertyTypes: spread cached (which may or may not carry etag),
       // then overlay the refreshed timestamps. Etag is preserved as-is.
       const refreshed: StatusListEntry = {

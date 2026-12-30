@@ -78,6 +78,7 @@
         ],
         "issuer": "did:web:verify.dekimu.com",
         "validFrom": "2026-05-01T00:00:00Z",
+        "validUntil": "2099-01-01T00:00:00Z",
         "credentialSubject": {
           "id": "https://verify.dekimu.com/test/status/2026/05-v12#list",
           "type": "StatusList2021",
@@ -89,7 +90,7 @@
           "created": "2026-05-17T00:00:00Z",
           "verificationMethod": "did:web:verify.dekimu.com#root",
           "proofPurpose": "assertionMethod",
-          "proofValue": "yKVrt35ONMQanTC89lDBtFw-yyhEtFc5KySWXvWLMRnqqkiqAJdRwMIRaQ7Lwr9qgziunKmqXYWdoEWNrs8IAA"
+          "proofValue": "7qoDgmdYdltv_Q0BhuoKOc-udpproD8hEJTjqmIwycVO3tkimyeJ0GBvUSRhuC-GSiB-qYQsNCjjxFuXGaSiAg"
         }
       }
     }
