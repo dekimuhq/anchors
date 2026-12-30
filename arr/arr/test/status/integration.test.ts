@@ -54,6 +54,7 @@ function mintStatusListCredential(
     type: ["VerifiableCredential", "StatusList2021Credential"],
     issuer: "did:web:verify.example",
     validFrom: "2026-05-17T00:00:00Z",
+    validUntil: "2099-01-01T00:00:00Z",
     credentialSubject: {
       id: `${statusListUrl}#list`,
       type: "StatusList2021",

@@ -26,6 +26,7 @@ import type {
   StatusFetchResult,
   StatusListEntry,
 } from "./types.ts";
+import { listExpired } from "./list-binding.ts";
 
 export interface FetchOpts {
   cache: StatusCacheStorage;
@@ -42,18 +43,23 @@ export async function fetchStatusListCredential(
   const now = Date.now();
   const cached = await opts.cache.get(url);
 
+  // A cached list past its signed `validUntil` is a miss: refetch, without its
+  // etag. It stays available as the stale fallback, where the verifier rejects
+  // it as `list_expired` rather than losing the reason.
+  const expired = cached !== undefined && listExpired(cached.body);
+
   // Fresh cache hit — no HTTP.
-  if (cached && cached.fresh_until > now) {
+  if (cached && !expired && cached.fresh_until > now) {
     return { state: "fresh", entry: cached };
   }
 
   try {
     const headers: Record<string, string> = {};
-    if (cached?.etag) headers["if-none-match"] = cached.etag;
+    if (cached?.etag && !expired) headers["if-none-match"] = cached.etag;
     const res = await f(url, { headers });
 
     // 304 — server confirms cached body is still current.
-    if (res.status === 304 && cached) {
+    if (res.status === 304 && cached && !expired) {
       // exactOptionalPropertyTypes: spread cached (which may or may not carry etag),
       // then overlay the refreshed timestamps. Etag is preserved as-is.
       const refreshed: StatusListEntry = {
