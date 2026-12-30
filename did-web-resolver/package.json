@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/did-web-resolver",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "did:web key resolver for the Anchored Receipts protocol family. Pure library, zero runtime npm dependencies.",
   "license": "Apache-2.0",
   "type": "module",

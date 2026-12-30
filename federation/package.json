@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/anchors-federation",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "Federated discovery for the Anchored Receipts protocol family. Fetch + verify per-issuer manifests (ar.issuer_manifest.v1), cross-issuer handshake orchestrator, and manifest caching. Pure library, zero runtime npm dependencies beyond @dekimuhq siblings.",
   "license": "Apache-2.0",
   "type": "module",
@@ -46,7 +46,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@dekimuhq/did-web-resolver": "^0.5.1",
+    "@dekimuhq/did-web-resolver": "^0.6.0",
     "@dekimuhq/anchors-envelope": "^0.32.0"
   },
   "devDependencies": {

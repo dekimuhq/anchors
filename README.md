@@ -32,7 +32,7 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/anchors-envelope` | [`envelope`](envelope) | 0.32.0 |
 | `@dekimuhq/anchors-transparency` | [`transparency/anchors-transparency`](transparency/anchors-transparency) | 0.4.4 |
 | `@dekimuhq/anchors-disclosure` | [`disclosure/anchors-disclosure`](disclosure/anchors-disclosure) | 0.3.7 |
-| `@dekimuhq/anchors-vc` | [`anchors-vc/anchors-vc`](anchors-vc/anchors-vc) | 0.2.3 |
+| `@dekimuhq/anchors-vc` | [`anchors-vc/anchors-vc`](anchors-vc/anchors-vc) | 0.2.4 |
 | `@dekimuhq/apr` | [`apr/apr`](apr/apr) | 0.8.4 |
 | `@dekimuhq/acr` | [`acr/acr`](acr/acr) | 0.9.1 |
 | `@dekimuhq/acr-profiles` | [`acr/acr-profiles`](acr/acr-profiles) | 0.9.1 |
@@ -79,9 +79,9 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/redaction-profiles` | [`redaction/redaction-profiles`](redaction/redaction-profiles) | 0.1.8 |
 | `@dekimuhq/screening` | [`screening/screening`](screening/screening) | 0.1.6 |
 | `@dekimuhq/screening-profiles` | [`screening/screening-profiles`](screening/screening-profiles) | 0.1.0 |
-| `@dekimuhq/did-web-resolver` | [`did-web-resolver`](did-web-resolver) | 0.5.1 |
-| `@dekimuhq/anchors-trusted-issuers` | [`trusted-issuers`](trusted-issuers) | 2.1.5 |
-| `@dekimuhq/anchors-federation` | [`federation`](federation) | 0.1.12 |
+| `@dekimuhq/did-web-resolver` | [`did-web-resolver`](did-web-resolver) | 0.6.0 |
+| `@dekimuhq/anchors-trusted-issuers` | [`trusted-issuers`](trusted-issuers) | 3.0.0 |
+| `@dekimuhq/anchors-federation` | [`federation`](federation) | 0.1.13 |
 | `@dekimuhq/anchors` | [`meta`](meta) | 0.12.13 |
 | `@dekimuhq/anchors-cli` | [`cli`](cli) | 0.2.6 |
 

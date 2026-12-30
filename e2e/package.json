@@ -26,7 +26,7 @@
     "@dekimuhq/air": "^0.8.2",
     "@dekimuhq/air-profiles": "^0.8.2",
     "@dekimuhq/anchors": "^0.12.13",
-    "@dekimuhq/anchors-federation": "^0.1.12"
+    "@dekimuhq/anchors-federation": "^0.1.13"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
