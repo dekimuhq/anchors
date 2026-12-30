@@ -3,6 +3,10 @@
  *
  * Phase D Task 16. Verifier-side I/O helper. Three observable outcomes:
  *
+ * The returned body is UNCHECKED: no signature, binding or `validUntil` check.
+ * `verifyCredentialStatus` / `verifySuspensionStatus` do those; a direct caller
+ * must not read status bits from it.
+ *
  *   - "fresh"        — cache hit within freshTtl OR successful refetch (200/304).
  *   - "stale"        — refetch failed but cache is within fresh_until + staleTtl;
  *                      caller MAY use entry.body and SHOULD surface cached_age_sec.
@@ -43,7 +47,7 @@ export async function fetchStatusListCredential(
   const now = Date.now();
   const cached = await opts.cache.get(url);
 
-  // A cached list past its signed `validUntil` is a miss: refetch, without its
+  // A cached list without a readable, unexpired `validUntil` is a miss: refetch, without its
   // etag. It stays available as the stale fallback, where the verifier rejects
   // it as `list_expired` rather than losing the reason.
   const expired = cached !== undefined && listExpired(cached.body);

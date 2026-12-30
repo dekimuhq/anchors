@@ -101,6 +101,7 @@ Status List bit-flipping is published by `verify.dekimu.com` worker (outside thi
 | `ar.delegation.v1` event `narrow` | Prior `ar.delegation.v1` Grant whose scope is now narrowed | `revoked` *(superseded by narrowed grant)* |
 | `ar.delegation.v1` event `suspend` | Prior `ar.delegation.v1` Grant | **No flip** — suspend is reversible; verifier honours `suspended_until` from receipt body. |
 | `ar.delegation.v1` event `resume` | Prior suspended Grant | **No flip** — resume restores active state. |
+| `ar.purpose.v1` event `unbinding` | Prior `ar.purpose.v1` referenced by `prev` | `revoked` *(purpose unbound)* |
 | `ar.lineage.v1` event `superseded_by` | Prior `ar.lineage.v1` on same artifact | `revoked` *(linear supersession)* |
 | `ar.notice.v1` event `notice.withdrawn` (with `supersedes_anr_id` set) | Prior `ar.notice.v1` referenced by `body.supersedes_anr_id` | `superseded` *(successor notice exists)* |
 | `ar.notice.v1` event `notice.withdrawn` (with `cessation_reason` set, no successor) | Prior `ar.notice.v1` chain head | `withdrawn` *(processing ceased; no successor)* |
