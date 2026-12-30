@@ -10,6 +10,14 @@
  * `checkListBinding` runs AFTER the signature verifies and returns a
  * `list_mismatch` reason, or `null` when the list may be used.
  *
+ * ## Signed lifetime (mandatory)
+ *
+ * Every list MUST carry a signed `validUntil` later than its `validFrom`. A
+ * missing or past one is rejected, whether the list was fetched or cached, so a
+ * saved copy from before a revocation stops being an answer. A publisher MUST
+ * therefore re-sign before `validUntil`, also when no bit changed. There is no
+ * opt-out.
+ *
  * ## What the rollback defence actually requires (PUBLISHER CONTRACT)
  *
  * The signed body has no sequence number; `validFrom` is the only signed
@@ -42,26 +50,31 @@ export interface ListFreshnessBounds {
   minListValidFrom?: string | Date;
   /**
    * Reject a list whose `validFrom` is more than this many seconds old. This
-   * bounds the time since the publisher's LAST SIGNING, not liveness: a
-   * publisher that re-signs only when bits change has `validFrom` = last flip,
-   * so a genuine list in a period with no flips is rejected once it is older
-   * than the bound. Set it above the publisher's maximum no-flip interval, or
-   * leave it unset and rely on the cache high-water mark. A real freshness bound
-   * needs the publisher to re-sign periodically even when no bit changed.
+   * tightens the limit the list's own `validUntil` sets. Set it above the
+   * publisher's re-signing interval, or leave it unset.
    */
   maxListAgeSec?: number;
 }
 
 const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
-function parseValidFrom(v: unknown): number | undefined {
+/** Allowed verifier clock lead over `validUntil`. */
+const CLOCK_SKEW_MS = 300_000;
+
+/** True when a list body has no readable `validUntil`, or one that has passed. */
+export function listExpired(body: unknown): boolean {
+  const until = parseInstant((body as { validUntil?: unknown } | null | undefined)?.validUntil);
+  return until === undefined || Date.now() > until + CLOCK_SKEW_MS;
+}
+
+function parseInstant(v: unknown): number | undefined {
   if (typeof v !== "string" || !ISO_WITH_ZONE.test(v)) return undefined;
   const ms = Date.parse(v);
   return Number.isNaN(ms) ? undefined : ms;
 }
 
 export async function checkListBinding(args: {
-  body: { id?: unknown; validFrom?: unknown };
+  body: { id?: unknown; validFrom?: unknown; validUntil?: unknown };
   url: string;
   storage: StatusCacheStorage;
   /** Cache entry as it was BEFORE this fetch (carries the verified high-water mark). */
@@ -83,21 +96,21 @@ export async function checkListBinding(args: {
   // Binding: the signed list must be the list the pointer named.
   if (body.id !== url) return reject("list_id_mismatch");
 
-  const validFrom = parseValidFrom(body.validFrom);
+  const validFrom = parseInstant(body.validFrom);
+  if (validFrom === undefined) return reject("list_validFrom_invalid");
+  if (body.validUntil === undefined) return reject("list_validUntil_missing");
+  const validUntil = parseInstant(body.validUntil);
+  if (validUntil === undefined || validUntil <= validFrom) {
+    return reject("list_validUntil_invalid");
+  }
+  if (listExpired(body)) return reject("list_expired");
+
   const boundMs =
     bounds.minListValidFrom === undefined
       ? undefined
       : bounds.minListValidFrom instanceof Date
         ? bounds.minListValidFrom.getTime()
         : Date.parse(bounds.minListValidFrom);
-  const bounded =
-    bounds.minListValidFrom !== undefined || bounds.maxListAgeSec !== undefined;
-
-  if (validFrom === undefined) {
-    // Freshness cannot be established. Fail closed when a bound or history exists.
-    if (bounded || hw !== undefined) return reject("list_validFrom_invalid");
-    return null;
-  }
   if (boundMs !== undefined && (Number.isNaN(boundMs) || validFrom < boundMs)) {
     return reject("list_too_old");
   }
@@ -122,6 +135,9 @@ export async function checkListBinding(args: {
     return reject("list_rollback");
   }
 
+  // The verdict built on this entry must not be cached past the list's lifetime.
+  entry.fresh_until = Math.min(entry.fresh_until, validUntil);
+
   // Accepted so far. The cache is NOT written here: the caller must first
   // confirm the list's statusPurpose and that it decodes, then call
   // `commitVerifiedList` — an undecodable/wrong-purpose list must never become
@@ -142,7 +158,7 @@ export async function commitVerifiedList(args: {
   entry: StatusListEntry;
 }): Promise<void> {
   const { body, url, storage, prev, entry } = args;
-  const validFrom = parseValidFrom(body.validFrom);
+  const validFrom = parseInstant(body.validFrom);
   if (validFrom === undefined) return; // nothing orderable to remember
   const hw = prev?.verified_valid_from;
   const next: StatusListEntry = {
