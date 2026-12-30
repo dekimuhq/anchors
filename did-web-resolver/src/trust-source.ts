@@ -102,8 +102,7 @@ export interface TrustedIssuersSource {
    * `@dekimuhq/anchors-trusted-issuers` returns the record either way so the
    * caller can distinguish "never on allowlist" from "previously on allowlist,
    * now revoked".
-   */
-  /**
+   *
    * Without `expiryAware`, a record from an expired list that is not revoked at
    * `now` is returned as null.
    */

@@ -27,11 +27,12 @@ export interface MakeVerifyIssuerTrustOptions {
    */
   trustedIssuers?: TrustedIssuersSource;
   /**
-   * See `VerifyIssuerKeyOptions.effectiveTime`. A callback receives the envelope,
-   * so it can look up the proof for that receipt. Nothing is read from the
-   * envelope unless the callback does so.
+   * See `VerifyIssuerKeyOptions.effectiveTime`. Only a callback, because one
+   * fixed date would apply to every receipt. It receives the envelope, so it can
+   * look up the proof for that receipt. Nothing is read from the envelope unless
+   * the callback does so.
    */
-  effectiveTime?: Date | ((envelope: unknown) => Date | Promise<Date>);
+  effectiveTime?: (envelope: unknown) => Date | Promise<Date>;
   fetcher?: typeof fetch;
   cache?: KeyCache;
   now?: () => Date;
@@ -86,8 +87,7 @@ export function makeVerifyIssuerTrust(
     if (typeof claimType === "string") verifyOpts.claim_type = claimType;
     const { effectiveTime } = opts;
     if (effectiveTime !== undefined) {
-      verifyOpts.effectiveTime =
-        typeof effectiveTime === "function" ? () => effectiveTime(envelope) : effectiveTime;
+      verifyOpts.effectiveTime = () => effectiveTime(envelope);
     }
     if (opts.trustedIssuers !== undefined) verifyOpts.trustedIssuers = opts.trustedIssuers;
     if (opts.fetcher !== undefined) verifyOpts.fetcher = opts.fetcher;

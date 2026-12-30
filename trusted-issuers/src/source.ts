@@ -25,16 +25,26 @@ import type { TrustedIssuerListV1 } from "./types.ts";
 export function TrustedIssuersSourceFromList(
   list: TrustedIssuerListV1,
 ): TrustedIssuersSource {
-  const index = new Map<string, TrustedIssuerRecord>(
-    list.issuers.map((r) => [r.iss, r]),
-  );
+  // A duplicated `iss` must not undo a revocation: the earliest revoked entry wins.
+  const index = new Map<string, TrustedIssuerRecord>();
+  for (const next of list.issuers) {
+    const kept = index.get(next.iss);
+    if (
+      kept !== undefined &&
+      kept.revoked_at !== null &&
+      (next.revoked_at === null || Date.parse(kept.revoked_at) <= Date.parse(next.revoked_at))
+    ) {
+      continue;
+    }
+    index.set(next.iss, next);
+  }
   const validUntil = Date.parse(list.valid_until);
   return {
     lookup(iss, now, options): TrustedIssuerRecord | null {
       const record = index.get(iss);
       if (record === undefined) return null;
       const revoked =
-        record.revoked_at !== null && Date.parse(record.revoked_at) <= now.getTime();
+        record.revoked_at !== null && !(Date.parse(record.revoked_at) > now.getTime());
       if (!revoked && options?.expiryAware !== true && !(now.getTime() <= validUntil)) {
         return null;
       }

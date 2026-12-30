@@ -7,7 +7,8 @@ import type { TrustedIssuerRecord, TrustedIssuersSource } from "./trust-source.t
  * Trust outcome from `verifyIssuerKey`.
  *
  * - `valid_trusted` — DID resolves to a key valid in this window, AND issuer
- *   is on the allowlist with `revoked_at: null`.
+ *   is on the allowlist, not revoked, listed for this `claim_type`, with an
+ *   unexpired list.
  * - `valid_untrusted` — DID resolves to a key valid in this window, but trust is
  *   not established: the issuer is not on the allowlist, is not listed for this
  *   `claim_type` (`issuer_not_scoped`), the list has expired
@@ -162,7 +163,7 @@ async function listExpiry(
  *
  * Family verifiers' integration pattern (plan §1.4):
  *
- *   const trust = await verifyIssuerKey({ iss, iss_key, trustedIssuers, ... });
+ *   const trust = await verifyIssuerKey({ iss, iss_key, claim_type, trustedIssuers, ... });
  *   if (trust.outcome === "invalid_key_doc" || trust.outcome === "invalid_signature")
  *     return { ok: false, code: trust.reason };
  *   if (trust.outcome === "valid_revoked")
@@ -240,7 +241,8 @@ export async function verifyIssuerKey(opts: VerifyIssuerKeyOptions): Promise<Iss
     reason = opts.trustedIssuers === undefined
       ? "no_trusted_issuers_source_supplied"
       : "issuer_not_on_allowlist";
-  } else if (record.revoked_at !== null && new Date(record.revoked_at) <= now()) {
+  } else if (record.revoked_at !== null && !(Date.parse(record.revoked_at) > now().getTime())) {
+    // Written so that an unreadable date or clock reads as revoked.
     trustOutcome = "valid_revoked";
     reason = `revoked_at:${record.revoked_at}`;
   } else if (!isScoped(record.families, opts.claim_type)) {

@@ -159,12 +159,25 @@ describe("makeVerifyIssuerTrust — never takes a time from the receipt", () => 
       trustedIssuers,
       fetcher,
       now: NOW,
-      effectiveTime: (envelope) => {
+      effectiveTime: (envelope: unknown) => {
         seen = envelope;
         return BEFORE;
       },
     });
     assert.equal((await fn(base)).outcome, "valid_trusted");
     assert.equal(seen, base);
+  });
+});
+
+describe("verifyIssuerKey — revocation fails closed", () => {
+  it("an unreadable revoked_at or clock reads as revoked", async () => {
+    for (const revoked_at of ["", "15/05/2026"]) {
+      assert.equal((await trust({ trustedIssuers: source({ revoked_at }) }))[0], "valid_revoked");
+    }
+    const r = await trust({
+      trustedIssuers: source({ revoked_at: "2026-05-15T00:00:00Z" }),
+      now: () => new Date("nope"),
+    });
+    assert.equal(r[0], "valid_revoked");
   });
 });

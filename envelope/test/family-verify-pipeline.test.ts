@@ -1370,6 +1370,19 @@ test("§18.2 valid_untrusted (no matched record) → verifyIssuerPqc NOT called"
   assert.strictEqual(called, false, "no record ⇒ no mandate to enforce");
 });
 
+test("§18.2b valid_untrusted with a matched record → the mandate still applies", async () => {
+  const e = await signedEnvelope();
+  const verify = buildVerifyReceipt(makeAlrPredicates());
+  const r = await verify(e, {
+    resolveKey: okResolver,
+    verifyIssuerTrust: makeTrust("valid_untrusted", makeTrustedRecord()),
+    verifyIssuerPqc: () => ({ ok: false, reason: "issuer_pqc_mandatory:ml-dsa-65" }),
+  });
+
+  assert.strictEqual(r.signature_valid, false);
+  assert.strictEqual(r.reason, "issuer_pqc_mandatory:ml-dsa-65");
+});
+
 test("§18.3 valid_trusted → callback gets the matched record + highest-rank valid alg (ed25519)", async () => {
   const e = await signedEnvelope();
   const verify = buildVerifyReceipt(makeAlrPredicates());

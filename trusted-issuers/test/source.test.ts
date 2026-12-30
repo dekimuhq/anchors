@@ -75,7 +75,7 @@ describe("TrustedIssuersSourceFromList — multi-issuer + ordering", () => {
 });
 
 describe("TrustedIssuersSourceFromList — invocation semantics", () => {
-  it("S7 lookup ignores now() — passing any Date does not throw", () => {
+  it("S7 passing any Date does not throw", () => {
     const rec = defaultIssuerRecord({ iss: "did:web:a.example" });
     const { doc } = makeSignedDoc({ issuers: [rec] });
     const src = TrustedIssuersSourceFromList(doc);
@@ -122,6 +122,19 @@ describe("TrustedIssuersSourceFromList — invocation semantics", () => {
       got.notes,
       "added via key ceremony — see decision 2026-0X-XX",
     );
+  });
+});
+
+describe("TrustedIssuersSourceFromList — revocation fails closed", () => {
+  const iss = "did:web:dup.example";
+  const revoked = defaultIssuerRecord({ iss, revoked_at: "2026-05-10T00:00:00Z" });
+  const live = defaultIssuerRecord({ iss });
+
+  it("a live duplicate never undoes a revocation, in either order", () => {
+    for (const issuers of [[revoked, live], [live, revoked]]) {
+      const src = TrustedIssuersSourceFromList(makeSignedDoc({ issuers }).doc);
+      assert.equal(src.lookup(iss, NOW)?.revoked_at, revoked.revoked_at);
+    }
   });
 });
 
