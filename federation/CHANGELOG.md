@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.13
+
+### Patch Changes
+
+- Updated dependencies [5f59818]
+  - @dekimuhq/did-web-resolver@0.6.0
+
 ## 0.1.12
 
 ### Patch Changes
