@@ -1,3 +1,37 @@
+## 0.12.13
+
+### Patch Changes
+
+- Updated dependencies [9910ecf]
+  - @dekimuhq/anchors-envelope@0.32.0
+  - @dekimuhq/aar@0.4.11
+  - @dekimuhq/aar-profiles@0.4.11
+  - @dekimuhq/abr@0.8.1
+  - @dekimuhq/abr-profiles@0.8.1
+  - @dekimuhq/acr@0.9.1
+  - @dekimuhq/acr-profiles@0.9.1
+  - @dekimuhq/adr@0.6.5
+  - @dekimuhq/adr-profiles@0.6.5
+  - @dekimuhq/aer@0.3.9
+  - @dekimuhq/aer-profiles@0.3.9
+  - @dekimuhq/air@0.8.2
+  - @dekimuhq/air-profiles@0.8.2
+  - @dekimuhq/alr@0.5.10
+  - @dekimuhq/alr-profiles@0.5.10
+  - @dekimuhq/anr@0.8.1
+  - @dekimuhq/anr-profiles@0.8.1
+  - @dekimuhq/apr@0.8.4
+  - @dekimuhq/apur@0.3.10
+  - @dekimuhq/apur-profiles@0.3.10
+  - @dekimuhq/arr@0.11.1
+  - @dekimuhq/arr-profiles@0.11.1
+  - @dekimuhq/asr@0.6.9
+  - @dekimuhq/asr-profiles@0.6.9
+  - @dekimuhq/atokr@0.3.10
+  - @dekimuhq/atokr-profiles@0.3.10
+  - @dekimuhq/atr@0.4.1
+  - @dekimuhq/atr-profiles@0.4.1
+
 ## 0.12.12
 
 ### Patch Changes

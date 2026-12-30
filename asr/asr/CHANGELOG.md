@@ -1,5 +1,13 @@
 # @dekimuhq/asr-verifier changelog
 
+## 0.6.9
+
+### Patch Changes
+
+- Updated dependencies [9910ecf]
+  - @dekimuhq/anchors-envelope@0.32.0
+  - @dekimuhq/asr-profiles@0.6.9
+
 ## 0.6.8
 
 ### Patch Changes

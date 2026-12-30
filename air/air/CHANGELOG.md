@@ -1,5 +1,14 @@
 # @dekimuhq/air-verifier
 
+## 0.8.2
+
+### Patch Changes
+
+- Updated dependencies [9910ecf]
+  - @dekimuhq/anchors-envelope@0.32.0
+  - @dekimuhq/air-profiles@0.8.2
+  - @dekimuhq/anchors-disclosure@0.3.7
+
 ## 0.8.1
 
 ### Patch Changes

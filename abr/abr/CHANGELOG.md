@@ -1,3 +1,12 @@
+## 0.8.1
+
+### Patch Changes
+
+- Updated dependencies [9910ecf]
+  - @dekimuhq/anchors-envelope@0.32.0
+  - @dekimuhq/abr-profiles@0.8.1
+  - @dekimuhq/anchors-disclosure@0.3.7
+
 ## 0.8.0
 
 ### Minor Changes
