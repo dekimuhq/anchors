@@ -30,15 +30,17 @@ function isCaveats(v: unknown): v is AgTRCaveatsConsumed {
 function hasCycle(spans: Span[]): boolean {
   const parent = new Map<string, string | null>();
   for (const s of spans) parent.set(s.span_id, s.parent_span_id);
+  // Each node is walked once: a walk stops at a node an earlier walk already cleared.
+  const cleared = new Set<string>();
   for (const start of parent.keys()) {
+    const path = new Set<string>();
     let cur: string | null | undefined = start;
-    let steps = 0;
-    const max = parent.size + 1;
-    while (cur != null) {
-      if (++steps > max) return true;       // walked past every node → cycle
+    while (cur != null && !cleared.has(cur)) {
+      if (path.has(cur)) return true;
+      path.add(cur);
       cur = parent.get(cur);
-      if (cur === start) return true;
     }
+    for (const id of path) cleared.add(id);
   }
   return false;
 }
