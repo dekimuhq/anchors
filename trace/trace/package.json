@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/trace",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Anchored Agent-Trace Receipts (AgTR) v1 — verify (default) + issue (./issue). Execution provenance, not verified behavior.",
   "license": "Apache-2.0",
   "type": "module",

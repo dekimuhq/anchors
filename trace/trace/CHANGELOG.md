@@ -1,5 +1,11 @@
 # @dekimuhq/trace
 
+## 0.2.9
+
+### Patch Changes
+
+- 56285fc: The span cycle check now takes linear time in the number of spans.
+
 ## 0.2.8
 
 ### Patch Changes

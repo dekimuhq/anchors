@@ -66,7 +66,7 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/quality` | [`quality/quality`](quality/quality) | 0.1.8 |
 | `@dekimuhq/quality-profiles` | [`quality/quality-profiles`](quality/quality-profiles) | 0.1.8 |
 | `@dekimuhq/trace-profiles` | [`trace/trace-profiles`](trace/trace-profiles) | 0.2.8 |
-| `@dekimuhq/trace` | [`trace/trace`](trace/trace) | 0.2.8 |
+| `@dekimuhq/trace` | [`trace/trace`](trace/trace) | 0.2.9 |
 | `@dekimuhq/trace-otel` | [`trace/trace-otel`](trace/trace-otel) | 0.1.1 |
 | `@dekimuhq/guard` | [`guard/guard`](guard/guard) | 0.1.8 |
 | `@dekimuhq/guard-detect` | [`guard/guard-detect`](guard/guard-detect) | 0.1.1 |
