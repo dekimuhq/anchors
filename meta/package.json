@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/anchors",
-  "version": "0.12.13",
+  "version": "0.12.14",
   "description": "Meta-package re-exporting the Anchored Receipts family: APR + ACR + ARR + ALR + ANR + ABR + ASR + AIR + ATokR + AAR + ADR + APuR + AER + ATR.",
   "license": "Apache-2.0",
   "type": "module",
@@ -182,7 +182,7 @@
     "@dekimuhq/anchors-envelope": "^0.32.0",
     "@dekimuhq/acr-profiles": "^0.9.1",
     "@dekimuhq/acr": "^0.9.1",
-    "@dekimuhq/apr": "^0.8.4",
+    "@dekimuhq/apr": "^0.9.0",
     "@dekimuhq/arr-profiles": "^0.11.1",
     "@dekimuhq/arr": "^0.11.1",
     "@dekimuhq/alr-profiles": "^0.5.10",

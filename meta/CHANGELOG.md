@@ -1,3 +1,10 @@
+## 0.12.14
+
+### Patch Changes
+
+- Updated dependencies [81a277e]
+  - @dekimuhq/apr@0.9.0
+
 ## 0.12.13
 
 ### Patch Changes

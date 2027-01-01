@@ -12,7 +12,7 @@
     "@dekimuhq/anchors-envelope": "^0.32.0",
     "@dekimuhq/acr": "^0.9.1",
     "@dekimuhq/acr-profiles": "^0.9.1",
-    "@dekimuhq/apr": "^0.8.4",
+    "@dekimuhq/apr": "^0.9.0",
     "@dekimuhq/arr": "^0.11.1",
     "@dekimuhq/arr-profiles": "^0.11.1",
     "@dekimuhq/alr": "^0.5.10",
@@ -25,7 +25,7 @@
     "@dekimuhq/asr-profiles": "^0.6.9",
     "@dekimuhq/air": "^0.8.2",
     "@dekimuhq/air-profiles": "^0.8.2",
-    "@dekimuhq/anchors": "^0.12.13",
+    "@dekimuhq/anchors": "^0.12.14",
     "@dekimuhq/anchors-federation": "^0.1.13"
   },
   "devDependencies": {
