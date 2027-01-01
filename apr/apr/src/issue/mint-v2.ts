@@ -59,7 +59,8 @@ export interface MintAprV2Input {
   cause?: Cause | null;
   /**
    * v1.3 §L7: second signing key. The receipt then carries `sig2` over the same
-   * bytes as `sig`. Omit for an Ed25519-only receipt.
+   * bytes as `sig`. Set `sigMinAlg` with it, or a verifier may treat the receipt
+   * as Ed25519-only. Omit both for an Ed25519-only receipt.
    */
   sig2?: FamilyMintV2Input["sig2"];
   /** v1.3 §C-2: minimum signature algorithm a verifier must find valid. */
