@@ -13,6 +13,7 @@ import {
   type AnchorProof,
   type Kind,
   type Cause,
+  type FamilyMintV2Input,
 } from "@dekimuhq/anchors-envelope";
 import { TsaMintError, type TsaFetcher, type TsaConfig } from "@dekimuhq/anchors-envelope/tsa";
 import { aprFamily } from "../family.ts";
@@ -56,6 +57,14 @@ export interface MintAprV2Input {
    * Plumbed verbatim into the unsigned envelope (`null` when omitted).
    */
   cause?: Cause | null;
+  /**
+   * v1.3 §L7: second signing key. The receipt then carries `sig2` over the same
+   * bytes as `sig`. Set `sigMinAlg` with it, or a verifier may treat the receipt
+   * as Ed25519-only. Omit both for an Ed25519-only receipt.
+   */
+  sig2?: FamilyMintV2Input["sig2"];
+  /** v1.3 §C-2: minimum signature algorithm a verifier must find valid. */
+  sigMinAlg?: FamilyMintV2Input["sigMinAlg"];
 }
 
 // ── mintAprV2 ─────────────────────────────────────────────────────────────────
@@ -89,6 +98,8 @@ export async function mintAprV2(input: MintAprV2Input): Promise<Envelope> {
     policy_version: input.policy_version ?? null,
     kind: null,
     cause: input.cause ?? null,
+    ...(input.sig2 !== undefined ? { sig2: input.sig2 } : {}),
+    ...(input.sigMinAlg !== undefined ? { sigMinAlg: input.sigMinAlg } : {}),
     ...(input.tsa !== undefined ? { tsa: input.tsa, tsaFetcher: input.tsaFetcher } : {}),
   });
 }
