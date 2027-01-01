@@ -54,4 +54,5 @@ test("H3: each signature is required", async () => {
 test("H4: refuses a posture it cannot meet", async () => {
   await assert.rejects(() => mintActionV2({ ...baseInput(), sigMinAlg: "ml-dsa-65" }), /requires sig2/);
   await assert.rejects(() => mintActionV2({ ...baseInput(), sig2: {} as never }), /requires mlDsa/);
+  await assert.rejects(() => mintActionV2({ ...hybrid(), sigMinAlg: "ml-dsa-87" as never }), /not supported/);
 });

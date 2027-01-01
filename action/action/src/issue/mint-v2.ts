@@ -234,6 +234,9 @@ export async function mintActionV2(
     throw new Error("mintActionV2: sig2 requires mlDsa (MlDsaSecretKey)");
   }
   // A receipt must not fail its own posture.
+  if (input.sigMinAlg != null && !["ed25519", "ml-dsa-65"].includes(input.sigMinAlg)) {
+    throw new Error(`mintActionV2: sigMinAlg "${input.sigMinAlg}" is not supported`);
+  }
   if (input.sigMinAlg === "ml-dsa-65" && input.sig2 === undefined) {
     throw new Error("mintActionV2: sigMinAlg ml-dsa-65 requires sig2.mlDsa");
   }
