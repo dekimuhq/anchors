@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/action",
-  "version": "0.7.5",
+  "version": "0.8.0",
   "description": "Anchored Action Receipts (AActR) v1 — verify (default) + issue (./issue) for autonomous Hub-automation action receipts.",
   "license": "Apache-2.0",
   "type": "module",

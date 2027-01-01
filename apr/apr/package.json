@@ -1,6 +1,6 @@
 {
   "name": "@dekimuhq/apr",
-  "version": "0.8.4",
+  "version": "0.9.0",
   "description": "Agent Provenance Receipts (APR) v1 — verify (default) + issue (./issue) for agent action provenance anchoring.",
   "license": "Apache-2.0",
   "type": "module",

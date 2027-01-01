@@ -1,5 +1,11 @@
 # @dekimuhq/action
 
+## 0.8.0
+
+### Minor Changes
+
+- 1caf3d4: `mintActionV2` accepts `sig2` and `sigMinAlg`, so action receipts can be issued with a second ML-DSA-65 signature next to Ed25519. Receipts minted without them are unchanged.
+
 ## 0.7.5
 
 ### Patch Changes

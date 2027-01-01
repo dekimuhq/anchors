@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.7
+
+### Patch Changes
+
+- Updated dependencies [1caf3d4]
+  - @dekimuhq/action@0.8.0
+  - @dekimuhq/anchors@0.12.14
+
 ## 0.2.6
 
 ### Patch Changes

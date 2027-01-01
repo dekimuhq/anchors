@@ -33,7 +33,7 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/anchors-transparency` | [`transparency/anchors-transparency`](transparency/anchors-transparency) | 0.4.4 |
 | `@dekimuhq/anchors-disclosure` | [`disclosure/anchors-disclosure`](disclosure/anchors-disclosure) | 0.3.7 |
 | `@dekimuhq/anchors-vc` | [`anchors-vc/anchors-vc`](anchors-vc/anchors-vc) | 0.2.4 |
-| `@dekimuhq/apr` | [`apr/apr`](apr/apr) | 0.8.4 |
+| `@dekimuhq/apr` | [`apr/apr`](apr/apr) | 0.9.0 |
 | `@dekimuhq/acr` | [`acr/acr`](acr/acr) | 0.9.1 |
 | `@dekimuhq/acr-profiles` | [`acr/acr-profiles`](acr/acr-profiles) | 0.9.1 |
 | `@dekimuhq/alr` | [`alr/alr`](alr/alr) | 0.5.10 |
@@ -61,7 +61,7 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/apur-profiles` | [`apur/apur-profiles`](apur/apur-profiles) | 0.3.10 |
 | `@dekimuhq/aer` | [`aer/aer`](aer/aer) | 0.3.9 |
 | `@dekimuhq/aer-profiles` | [`aer/aer-profiles`](aer/aer-profiles) | 0.3.9 |
-| `@dekimuhq/action` | [`action/action`](action/action) | 0.7.5 |
+| `@dekimuhq/action` | [`action/action`](action/action) | 0.8.0 |
 | `@dekimuhq/action-profiles` | [`action/action-profiles`](action/action-profiles) | 0.7.5 |
 | `@dekimuhq/quality` | [`quality/quality`](quality/quality) | 0.1.8 |
 | `@dekimuhq/quality-profiles` | [`quality/quality-profiles`](quality/quality-profiles) | 0.1.8 |
@@ -82,8 +82,8 @@ Each family package exposes its verifier on the package root (`.`) and its issue
 | `@dekimuhq/did-web-resolver` | [`did-web-resolver`](did-web-resolver) | 0.6.0 |
 | `@dekimuhq/anchors-trusted-issuers` | [`trusted-issuers`](trusted-issuers) | 3.0.0 |
 | `@dekimuhq/anchors-federation` | [`federation`](federation) | 0.1.13 |
-| `@dekimuhq/anchors` | [`meta`](meta) | 0.12.13 |
-| `@dekimuhq/anchors-cli` | [`cli`](cli) | 0.2.6 |
+| `@dekimuhq/anchors` | [`meta`](meta) | 0.12.14 |
+| `@dekimuhq/anchors-cli` | [`cli`](cli) | 0.2.7 |
 
 `anchor-contracts` and `e2e` are private workspaces and are not published. `templates/` holds scaffolds for new family members and sits outside the workspace list.
 

@@ -1,3 +1,9 @@
+## 0.9.0
+
+### Minor Changes
+
+- 81a277e: `mintAprV2` accepts `sig2` and `sigMinAlg`, so APR can be issued with a second ML-DSA-65 signature next to Ed25519. Receipts minted without them are unchanged.
+
 ## 0.8.4
 
 ### Patch Changes
