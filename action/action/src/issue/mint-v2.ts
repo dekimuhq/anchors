@@ -22,8 +22,12 @@
 import {
   generateReceiptId,
   keyObjectFromSeed,
+  keyObjectFromMlDsaSecret,
   computeFieldRoot,
   signEnvelope,
+  signEnvelopeSig2,
+  type MlDsaSecretKey,
+  type SigAlg,
   type Envelope,
   type AnchorProof,
   type Kind,
@@ -128,6 +132,14 @@ export interface MintActionV2Input {
   envelope_kind?: Kind | null;
   /** v1.2 §4.2: typed trigger (closed enum). Optional. */
   cause?: Cause | null;
+  /**
+   * v1.3 §L7: second signing key. The receipt then carries `sig2` over the same
+   * bytes as `sig`. Set `sigMinAlg` with it, or a verifier may treat the receipt
+   * as Ed25519-only. Omit both for an Ed25519-only receipt.
+   */
+  sig2?: { mlDsa: MlDsaSecretKey };
+  /** v1.3 §C-2: minimum signature algorithm a verifier must find valid. */
+  sigMinAlg?: SigAlg | null;
 }
 
 // ── Body builder ──────────────────────────────────────────────────────────────
@@ -218,9 +230,21 @@ export async function mintActionV2(
     );
   }
 
+  if (input.sig2 !== undefined && !input.sig2.mlDsa) {
+    throw new Error("mintActionV2: sig2 requires mlDsa (MlDsaSecretKey)");
+  }
+  // A receipt must not fail its own posture.
+  if (input.sigMinAlg === "ml-dsa-65" && input.sig2 === undefined) {
+    throw new Error("mintActionV2: sigMinAlg ml-dsa-65 requires sig2.mlDsa");
+  }
+
   const id = generateReceiptId();
   const iat = new Date().toISOString();
   const { privateKey, issKey } = keyObjectFromSeed(input.signingKey.privateKey);
+
+  const secondary = input.sig2
+    ? keyObjectFromMlDsaSecret(input.sig2.mlDsa)
+    : undefined;
 
   const baseBody = buildBody(input);
   assertBodyValid(baseBody);
@@ -238,6 +262,11 @@ export async function mintActionV2(
     claim_type: ACTION_CLAIM_TYPE,
     iss: input.issuer,
     iss_key: issKey,
+    // Signed-in, so set before either signature.
+    ...(secondary
+      ? { sig2_alg: "ml-dsa-65" as const, sig2_key: secondary.issKey }
+      : {}),
+    ...(input.sigMinAlg != null ? { sig_min_alg: input.sigMinAlg } : {}),
     subject: null as unknown as string,
     exp: input.exp ?? null,
     prev: input.prev ?? null,
@@ -255,7 +284,10 @@ export async function mintActionV2(
     body: bodyOut,
   };
 
-  const signed = await signEnvelope(preSign, privateKey);
+  const primary = await signEnvelope(preSign, privateKey);
+  const signed = secondary
+    ? await signEnvelopeSig2(primary, secondary.privateKey)
+    : primary;
 
   if (input.tsa !== undefined) {
     return attachTsaBlock(signed, input.tsa, input.tsaFetcher!);
